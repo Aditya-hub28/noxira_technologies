@@ -4,6 +4,7 @@ import { api } from '../services/api';
 const SiteSettingsContext = createContext({
   googleForm1Url: '',
   whatsappNumber: '',
+  contactNumbers: [],
   isFormConfigured: false,
   loading: true,
   error: null,
@@ -13,6 +14,7 @@ const SiteSettingsContext = createContext({
 export function SiteSettingsProvider({ children }) {
   const [googleForm1Url, setGoogleForm1Url] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [contactNumbers, setContactNumbers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -24,11 +26,13 @@ export function SiteSettingsProvider({ children }) {
       const url = typeof res?.googleForm1Url === 'string' ? res.googleForm1Url.trim() : '';
       setGoogleForm1Url(url);
       setWhatsappNumber(typeof res?.whatsappNumber === 'string' ? res.whatsappNumber.replace(/\D/g, '') : '');
+      setContactNumbers(Array.isArray(res?.contactNumbers) ? res.contactNumbers.map((n) => String(n).replace(/\D/g, '')).filter(Boolean) : []);
     } catch (err) {
       console.error('Failed to load public site settings:', err);
       setError(err);
       setGoogleForm1Url('');
       setWhatsappNumber('');
+      setContactNumbers([]);
     } finally {
       setLoading(false);
     }
@@ -46,6 +50,7 @@ export function SiteSettingsProvider({ children }) {
       value={{
         googleForm1Url,
         whatsappNumber,
+        contactNumbers,
         isFormConfigured,
         loading,
         error,

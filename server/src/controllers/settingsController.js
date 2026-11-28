@@ -73,9 +73,36 @@ function normalizeWhatsappNumber(raw) {
   return { valid: true, number: digits };
 }
 
+const MAX_CONTACT_NUMBERS = 5;
+
+/**
+ * Normalizes a list of contact (call) numbers to digit strings with country code.
+ * Accepts an array of strings. Empty entries are dropped, duplicates removed,
+ * maximum MAX_CONTACT_NUMBERS. Empty list clears all.
+ */
+function normalizeContactNumbers(raw) {
+  if (raw === undefined || raw === null) return { valid: true, numbers: [] };
+  if (!Array.isArray(raw)) {
+    return { valid: false, message: 'Contact numbers must be a list.' };
+  }
+  const numbers = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.trim() === '') continue;
+    const r = normalizeWhatsappNumber(item);
+    if (!r.valid) {
+      return { valid: false, message: r.message.replace('WhatsApp number', 'Contact number') };
+    }
+    if (r.number && !numbers.includes(r.number)) numbers.push(r.number);
+  }
+  if (numbers.length > MAX_CONTACT_NUMBERS) {
+    return { valid: false, message: `You can add up to ${MAX_CONTACT_NUMBERS} contact numbers.` };
+  }
+  return { valid: true, numbers };
+}
+
 /**
  * Public route: GET /api/v1/settings/public
- * Returns only { success, googleForm1Url, whatsappNumber } - no other settings exposed.
+ * Returns only { success, googleForm1Url, whatsappNumber, contactNumbers } - no other settings exposed.
  */
 async function getPublicSettings(req, res, next) {
   try {
@@ -83,7 +110,8 @@ async function getPublicSettings(req, res, next) {
     res.json({
       success: true,
       googleForm1Url: setting?.googleForm1Url || '',
-      whatsappNumber: setting?.whatsappNumber || ''
+      whatsappNumber: setting?.whatsappNumber || '',
+      contactNumbers: Array.isArray(setting?.contactNumbers) ? setting.contactNumbers : []
     });
   } catch (error) {
     next(error);
@@ -191,7 +219,48 @@ async function updateWhatsapp(req, res, next) {
   }
 }
 
+/**
+ * Admin route: GET /api/v1/admin/settings/contact-numbers
+ */
+async function getAdminContactNumbers(req, res, next) {
+  try {
+    const setting = await Setting.findOne({ key: 'site' }).lean();
+    res.json({ success: true, contactNumbers: setting?.contactNumbers || [] });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Admin route: PUT /api/v1/admin/settings/contact-numbers
+ * Accepts { numbers: string[] }. Empty list clears all.
+ */
+async function updateContactNumbers(req, res, next) {
+  try {
+    const { numbers } = req.body || {};
+    const result = normalizeContactNumbers(numbers);
+    if (!result.valid) {
+      return res.status(400).json({ success: false, message: result.message });
+    }
+    const setting = await Setting.findOneAndUpdate(
+      { key: 'site' },
+      { $set: { contactNumbers: result.numbers } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.json({
+      success: true,
+      message: result.numbers.length ? 'Contact numbers updated successfully.' : 'Contact numbers cleared successfully.',
+      contactNumbers: setting.contactNumbers
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
+  normalizeContactNumbers,
+  getAdminContactNumbers,
+  updateContactNumbers,
   normalizeWhatsappNumber,
   getAdminWhatsapp,
   updateWhatsapp,
