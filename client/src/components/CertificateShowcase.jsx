@@ -20,20 +20,11 @@ export default function CertificateShowcase() {
           <p className="cert-action-note">Already shortlisted? Use your application details to find your offer letter.</p>
         </div>
         <figure className="cert-figure">
-          <div className="cert-paper" aria-label="Demo NOXIRA certificate layout. Sample only, not an issued credential.">
-            <header className="cert-paper-top"><img src="/noxira-wordmark.png" alt="NOXIRA Technologies" /><span>DEMO<br />NOT ISSUED</span></header>
-            <div className="cert-paper-body">
-              <p className="cert-paper-eyebrow">A PREVIEW OF YOUR NEXT MILESTONE</p>
-              <h3>CERTIFICATE <span>OF ACHIEVEMENT</span></h3>
-              <p className="cert-paper-label">Presented to</p>
-              <p className="cert-paper-name">Your name here</p>
-              <div className="cert-paper-rule" />
-              <p className="cert-paper-label">For completing the requirements of</p>
-              <p className="cert-paper-track">Your internship programme</p>
-            </div>
-            <div className="cert-paper-bottom"><span>SAMPLE PREVIEW ONLY</span><span>No credential ID assigned</span></div>
+          <div className="cert-demo-frame">
+            <span className="cert-demo-badge">DEMO · NOT ISSUED</span>
+            <img src="/demo-certificate-john-doe.png" alt="Demo NOXIRA certificate for John Doe. Sample only, not an issued credential." loading="lazy" />
           </div>
-          <figcaption><span className="cert-demo-dot" /> Illustrative demo, not a valid certificate. Final issued design may differ.</figcaption>
+          <figcaption><span className="cert-demo-dot" /> Demo certificate for a sample name. Not an issued credential; its QR and ID will not verify.</figcaption>
         </figure>
       </div>
     </section>

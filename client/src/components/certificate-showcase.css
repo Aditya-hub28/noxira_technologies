@@ -33,3 +33,8 @@ html[data-theme="light"] .cert-intro,html[data-theme="light"] .cert-detail p>spa
 html[data-theme="light"] .cert-paper{box-shadow:0 22px 55px rgba(20,50,80,.12)}
 @media(max-width:1000px){.cert-layout{grid-template-columns:1fr;gap:48px}.cert-figure{width:100%;max-width:580px;justify-self:center}.cert-intro{max-width:none}}
 @media(max-width:480px){.cert-layout{gap:36px}.cert-actions{flex-direction:column;align-items:stretch}.cert-actions .gb{width:100%;font-size:13px}.cert-paper{padding:21px 18px}.cert-paper-body{padding:24px 0 22px}.cert-paper-top img{width:115px}.cert-paper-body h3{font-size:23px}.cert-paper-body h3>span{font-size:9px}.cert-paper-eyebrow{font-size:6px}.cert-paper-bottom{font-size:7px}.cert-figure{padding:0 8px}.cert-figure figcaption{font-size:10px}}
+
+.cert-demo-frame{position:relative;border-radius:6px;overflow:hidden;box-shadow:0 28px 70px rgba(0,0,0,.25);background:#fff}
+.cert-demo-frame img{display:block;width:100%;height:auto}
+.cert-demo-badge{display:block;font:700 10px/1 'Space Grotesk',sans-serif;letter-spacing:.14em;color:#fff;background:#13233d;padding:8px 12px;text-align:center}
+html[data-theme="light"] .cert-demo-frame{box-shadow:0 22px 55px rgba(20,50,80,.12)}
