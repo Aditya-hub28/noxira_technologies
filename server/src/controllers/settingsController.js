@@ -73,6 +73,29 @@ function normalizeWhatsappNumber(raw) {
   return { valid: true, number: digits };
 }
 
+/**
+ * Validates a WhatsApp group invite link: https://chat.whatsapp.com/<code>. Empty clears it.
+ */
+function validateWhatsappGroupUrl(rawUrl) {
+  if (rawUrl === undefined || rawUrl === null) return { valid: true, url: '' };
+  if (typeof rawUrl !== 'string') return { valid: false, message: 'Link must be text.' };
+  const trimmed = rawUrl.trim();
+  if (trimmed === '') return { valid: true, url: '' };
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch (err) {
+    return { valid: false, message: 'Invalid WhatsApp group link format.' };
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hostname.toLowerCase() !== 'chat.whatsapp.com') {
+    return { valid: false, message: 'Use a WhatsApp group invite link that starts with https://chat.whatsapp.com/' };
+  }
+  if (!/^\/[A-Za-z0-9]{10,}\/?$/.test(parsed.pathname)) {
+    return { valid: false, message: 'That does not look like a WhatsApp group invite link.' };
+  }
+  return { valid: true, url: trimmed };
+}
+
 const MAX_CONTACT_NUMBERS = 5;
 
 /**
@@ -257,7 +280,43 @@ async function updateContactNumbers(req, res, next) {
   }
 }
 
+/** Admin route: GET /api/v1/admin/settings/whatsapp-group */
+async function getAdminWhatsappGroup(req, res, next) {
+  try {
+    const setting = await Setting.findOne({ key: 'site' }).lean();
+    res.json({ success: true, whatsappGroupUrl: setting?.whatsappGroupUrl || '' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Admin route: PUT /api/v1/admin/settings/whatsapp-group. Accepts { url }. Empty clears it. */
+async function updateWhatsappGroup(req, res, next) {
+  try {
+    const { url } = req.body || {};
+    const result = validateWhatsappGroupUrl(url);
+    if (!result.valid) {
+      return res.status(400).json({ success: false, message: result.message });
+    }
+    const setting = await Setting.findOneAndUpdate(
+      { key: 'site' },
+      { $set: { whatsappGroupUrl: result.url } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.json({
+      success: true,
+      message: result.url ? 'WhatsApp group link updated successfully.' : 'WhatsApp group link cleared successfully.',
+      whatsappGroupUrl: setting.whatsappGroupUrl
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
+  validateWhatsappGroupUrl,
+  getAdminWhatsappGroup,
+  updateWhatsappGroup,
   normalizeContactNumbers,
   getAdminContactNumbers,
   updateContactNumbers,

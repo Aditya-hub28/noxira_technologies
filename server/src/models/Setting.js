@@ -18,6 +18,11 @@ const SettingSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
+  whatsappGroupUrl: {
+    type: String,
+    default: '',
+    trim: true
+  },
   contactNumbers: {
     type: [String],
     default: []

@@ -16,7 +16,7 @@ const OfferLetter = require('../src/models/OfferLetter');
 const OfferLetterTemplate = require('../src/models/OfferLetterTemplate');
 const OfferDeliveryJob = require('../src/models/OfferDeliveryJob');
 const Setting = require('../src/models/Setting');
-const { getPublicSettings, getAdminGoogleForm1, updateGoogleForm1, validateGoogleFormUrl } = require('../src/controllers/settingsController');
+const { getPublicSettings, getAdminGoogleForm1, updateGoogleForm1, validateGoogleFormUrl, validateWhatsappGroupUrl } = require('../src/controllers/settingsController');
 
 const { generateCertificatePdf } = require('../src/services/pdfService');
 const { issueCertificateForParticipant } = require('../src/services/issuanceService');
@@ -2155,14 +2155,25 @@ async function runTestSuite() {
     assert.ok(genRes.offerLetter, 'Must generate offer letter record');
     assert.strictEqual(genRes.offerLetter.generationStatus, 'GENERATED');
 
+    // Admin-set WhatsApp group link must appear in the offer email (hidden when unset)
+    assert.strictEqual(validateWhatsappGroupUrl('').url, '');
+    assert.strictEqual(validateWhatsappGroupUrl('https://evil.example/abc').valid, false);
+    assert.strictEqual(validateWhatsappGroupUrl('http://chat.whatsapp.com/TESTCODE12345').valid, false);
+    assert.strictEqual(validateWhatsappGroupUrl('https://chat.whatsapp.com/TESTCODE12345').valid, true);
+    await Setting.findOneAndUpdate({ key: 'site' }, { $set: { whatsappGroupUrl: 'https://chat.whatsapp.com/TESTCODE12345' } }, { upsert: true });
+
     // Process delivery job
     const deliveryRes = await offerService.processOfferDeliveryJob(genRes.deliveryJob._id);
     assert.strictEqual(deliveryRes.success, true);
 
     const capturedMail = offerService.getLastCapturedOfferMail();
     assert.ok(capturedMail, 'Must capture dispatched email in test environment');
+    assert.ok(capturedMail.html.includes('https://chat.whatsapp.com/TESTCODE12345') && capturedMail.html.includes('Join WhatsApp group'), 'Group button shows when link is set');
+    if (process.env.DUMP_OFFER_HTML) fs.writeFileSync(process.env.DUMP_OFFER_HTML, capturedMail.html);
+    await Setting.findOneAndUpdate({ key: 'site' }, { $set: { whatsappGroupUrl: '' } });
     assert.strictEqual(capturedMail.to, 'vikram.rao@example.org');
-    assert.ok(Array.isArray(capturedMail.attachments) && capturedMail.attachments.length === 1, 'Must attach offer PDF');
+    assert.ok(Array.isArray(capturedMail.attachments) && capturedMail.attachments.length === 3, 'Must attach offer PDF plus two inline logos');
+    assert.ok(capturedMail.attachments.some(a => a.cid && a.filename === 'noxira-logo-light.png') && capturedMail.html.includes('cid:'), 'Offer email must embed the NOXIRA logo');
     assert.strictEqual(capturedMail.attachments[0].filename, 'NOXIRA_Offer_NOX-2026-VKRM-0001.pdf');
 
     // Verify byte hash identity between attachment and stored PDF

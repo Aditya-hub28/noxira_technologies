@@ -33,6 +33,47 @@ export default function AdminSettingsPage() {
   const [waSuccess, setWaSuccess] = useState('');
   const [waSubmitting, setWaSubmitting] = useState(false);
 
+  // WhatsApp group invite link (shown as a button in offer emails; hidden when empty)
+  const [currentWg, setCurrentWg] = useState('');
+  const [inputWg, setInputWg] = useState('');
+  const [wgError, setWgError] = useState('');
+  const [wgSuccess, setWgSuccess] = useState('');
+  const [wgSubmitting, setWgSubmitting] = useState(false);
+
+  const loadWhatsappGroup = async () => {
+    try {
+      const res = await api.adminGetWhatsappGroup();
+      const u = res?.whatsappGroupUrl || '';
+      setCurrentWg(u);
+      setInputWg(u);
+    } catch (err) {
+      setWgError(err.message || 'Failed to load WhatsApp group link.');
+    }
+  };
+
+  const saveWhatsappGroup = async (e, clear = false) => {
+    if (e) e.preventDefault();
+    setWgError('');
+    setWgSuccess('');
+    const value = clear ? '' : inputWg.trim();
+    if (!clear && !value) {
+      setWgError('Enter a link, or use "Clear Link" to remove it.');
+      return;
+    }
+    setWgSubmitting(true);
+    try {
+      const res = await api.adminUpdateWhatsappGroup(value);
+      const u = res?.whatsappGroupUrl || '';
+      setCurrentWg(u);
+      setInputWg(u);
+      setWgSuccess(u ? 'WhatsApp group link updated. Offer emails now show the Join WhatsApp group button.' : 'WhatsApp group link cleared. Offer emails will not show the button.');
+    } catch (err) {
+      setWgError(err.message || 'Failed to update WhatsApp group link.');
+    } finally {
+      setWgSubmitting(false);
+    }
+  };
+
   const loadWhatsapp = async () => {
     try {
       const res = await api.adminGetWhatsapp();
@@ -131,6 +172,7 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     fetchCurrentSettings();
     loadWhatsapp();
+    loadWhatsappGroup();
     loadContactNumbers();
   }, []);
 
@@ -418,6 +460,53 @@ export default function AdminSettingsPage() {
             >
               <Trash2 className="w-3.5 h-3.5" />
               Clear Number
+            </button>
+          )}
+        </form>
+      </div>
+
+      {/* WhatsApp group link */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div>
+          <h2 className="text-base font-black text-slate-900 tracking-tight">WhatsApp Group Link</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Invite link for the students' WhatsApp group. Offer emails show a "Join WhatsApp group" button only when this is set. It must start with https://chat.whatsapp.com/
+          </p>
+        </div>
+        <div className="text-xs text-slate-600 break-all">
+          Current: {currentWg ? <span className="font-mono font-bold text-slate-900">{currentWg}</span> : <span className="italic text-slate-500">not set (no button in emails)</span>}
+        </div>
+        {wgError && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800">{wgError}</div>
+        )}
+        {wgSuccess && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800">{wgSuccess}</div>
+        )}
+        <form onSubmit={(e) => saveWhatsappGroup(e, false)} className="flex flex-wrap items-center gap-3">
+          <input
+            type="url"
+            placeholder="https://chat.whatsapp.com/..."
+            value={inputWg}
+            onChange={(e) => { setInputWg(e.target.value); setWgError(''); }}
+            className="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          />
+          <button
+            type="submit"
+            disabled={wgSubmitting}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition disabled:opacity-50"
+          >
+            <Save className="w-4 h-4 text-amber-400" />
+            Save Link
+          </button>
+          {currentWg && (
+            <button
+              type="button"
+              onClick={() => saveWhatsappGroup(null, true)}
+              disabled={wgSubmitting}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Clear Link
             </button>
           )}
         </form>
