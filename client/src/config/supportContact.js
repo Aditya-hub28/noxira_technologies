@@ -9,4 +9,4 @@
 export const SUPPORT_EMAIL = 'support@getnoxira.tech';
 export const CONTACT_EMAIL = 'contact@getnoxira.tech';
 export const INTERNSHIP_EMAIL = 'internship@getnoxira.tech';
-export const SUPPORT_LOCATION = 'Mumbai, Maharashtra, India';
+export const SUPPORT_LOCATION = 'Palghar, Maharashtra, India';
