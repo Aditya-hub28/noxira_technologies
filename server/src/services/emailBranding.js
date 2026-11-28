@@ -13,7 +13,7 @@ function esc(v) {
 
 /**
  * Inline (CID) attachments for the two original NOXIRA logo variants (PNG exports of the
- * original transparent / reversed SVGs; Gmail and Outlook do not render SVG).
+ * original on-white / reversed-on-dark logos, each with its own opaque background so the logo stays readable even when a client force-darkens the email; Gmail and Outlook do not render SVG).
  */
 function getLogoAttachments() {
   return [
@@ -30,7 +30,7 @@ const STYLE = `
   @media (prefers-color-scheme: dark) {
     .nx-body { background-color: #0b1220 !important; }
     .nx-card { background-color: #111a2e !important; border-color: #24314f !important; }
-    .nx-head { background-color: #111a2e !important; background-image: linear-gradient(#111a2e, #111a2e) !important; }
+    .nx-head { background-color: #0a1020 !important; background-image: linear-gradient(#0a1020, #0a1020) !important; }
     .nx-text { color: #e2e8f0 !important; }
     .nx-muted { color: #94a3b8 !important; }
     .nx-box { background-color: #17223a !important; border-color: #24314f !important; }
@@ -139,8 +139,8 @@ function wrapEmailHtml(bodyHtml, subtitle) {
   <div class="nx-text" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6;">
     <div class="nx-card" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
       <div class="nx-head" style="background-color: #ffffff; background-image: linear-gradient(#ffffff, #ffffff); padding: 24px 24px 18px 24px; text-align: center;">
-        <img class="nx-logo-light" src="cid:${LOGO_LIGHT_CID}" alt="NOXIRA Technologies" width="220" style="display: block; margin: 0 auto; width: 220px; max-width: 100%; height: auto; border: 0;" />
-        <img class="nx-logo-dark" src="cid:${LOGO_DARK_CID}" alt="" width="220" style="width: 220px; max-width: 100%; height: auto; border: 0;" />
+        <img class="nx-logo-light" src="cid:${LOGO_LIGHT_CID}" alt="NOXIRA Technologies" width="300" style="display: block; margin: 0 auto; width: 300px; max-width: 100%; height: auto; border: 0;" />
+        <img class="nx-logo-dark" src="cid:${LOGO_DARK_CID}" alt="" width="300" style="width: 300px; max-width: 100%; height: auto; border: 0;" />
         ${sub}
       </div>
       <div class="nx-accent" style="height: 3px; background-color: #0ea5e9; font-size: 0; line-height: 0;">&nbsp;</div>
