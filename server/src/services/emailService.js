@@ -5,6 +5,11 @@ const Certificate = require('../models/Certificate');
 const Participant = require('../models/Participant');
 const AuditLog = require('../models/AuditLog');
 const { generate128BitToken } = require('./qrService');
+const { getLogoAttachments, wrapEmailHtml, detailsCard, button, infoCards, tipsList, signature } = require('./emailBranding');
+
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 // Create reusable transporter
 let transporter = null;
@@ -198,41 +203,34 @@ async function processClaimedJob(jobId, workerLockId) {
     headers: {
       'X-Idempotency-Key': job.providerIdempotencyKey
     },
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6;">
-        <div style="background-color: #0f172a; padding: 24px; text-align: center; border-radius: 8px 8px 0 0;">
-          <h1 style="color: #d97706; margin: 0; font-size: 20px; letter-spacing: 1px;">NOXIRA TECHNOLOGIES</h1>
-          <p style="color: #94a3b8; margin: 4px 0 0 0; font-size: 13px;">Official Credential Distribution</p>
-        </div>
-        <div style="padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
-          <p>Dear <strong>${participant.fullName}</strong>,</p>
-          <p>Congratulations! Your official Certificate of Achievement for <strong>${cert.programTitle}</strong> has been issued.</p>
-          
-          <div style="background: #f8fafc; border-left: 4px solid #d97706; padding: 12px 16px; margin: 20px 0;">
-            <p style="margin: 0; font-size: 14px;"><strong>Certificate ID:</strong> ${cert.certificateNumber}</p>
-            <p style="margin: 4px 0 0 0; font-size: 14px;"><strong>Issued On:</strong> ${new Date(cert.renderedSnapshot.issueDate).toLocaleDateString()}</p>
-          </div>
-
-          <p style="text-align: center; margin: 28px 0;">
-            <a href="${downloadLink}" style="background-color: #0f172a; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
-              Download Official PDF
-            </a>
+    html: wrapEmailHtml(`
+          <h2 class="nx-text" style="margin: 0 0 12px 0; color: #0f172a;">Your Certificate of Achievement</h2>
+          <p>Dear <strong>${esc(participant.fullName)}</strong>,</p>
+          <p>Congratulations! Your official Certificate of Achievement for <strong>${esc(cert.programTitle)}</strong> has been issued.</p>
+          ${infoCards([
+            ['Recipient', participant.fullName],
+            ['Programme', cert.programTitle],
+            ['Certificate ID', cert.certificateNumber],
+            ['Issued on', new Date(cert.renderedSnapshot.issueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })]
+          ])}
+          ${button(downloadLink, 'Download Official PDF')}
+          <p class="nx-muted" style="font-size: 12px; color: #64748b; text-align: center;">
+            This private download link is valid for 72 hours. Do not share it.
           </p>
-
-          <p style="font-size: 12px; color: #64748b; text-align: center;">
-            (This private download link is valid for 72 hours. Do not share your private download link.)
-          </p>
-
-          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-
-          <p style="font-size: 13px; color: #475569;">
-            Anyone can verify your certificate's authenticity online at our public verification portal:
+          <hr class="nx-rule" style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+          <p class="nx-muted" style="font-size: 13px; color: #475569;">
+            Anyone can verify your certificate online:
             <br />
-            <a href="${verificationLink}" style="color: #d97706;">${verificationLink}</a>
+            <a class="nx-link" href="${verificationLink}" style="color: #0369a1;">${verificationLink}</a>
           </p>
-        </div>
-      </div>
-    `
+          ${tipsList('Make the most of your certificate', [
+            'Add it to your LinkedIn profile under Licenses & Certifications.',
+            'Share the verification link with recruiters so they can confirm it.',
+            'Keep the PDF safe; the download link expires in 72 hours.'
+          ])}
+          ${signature()}
+    `, 'Certificate of Achievement'),
+    attachments: getLogoAttachments()
   };
 
   try {

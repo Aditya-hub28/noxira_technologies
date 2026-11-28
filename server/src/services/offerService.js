@@ -13,6 +13,8 @@ const AuditLog = require('../models/AuditLog');
 const storageService = require('./storageService');
 const offerPdfService = require('./offerPdfService');
 const nodemailer = require('nodemailer');
+const Setting = require('../models/Setting');
+const { getLogoAttachments, wrapEmailHtml, detailsCard, nextSteps, button, whatsappButton, infoCards, whatsappSection, tipsList, signature } = require('./emailBranding');
 
 let customTransporter = null;
 let lastCapturedOfferMail = null;
@@ -425,25 +427,51 @@ async function processOfferDeliveryJob(jobId) {
     ? 'Your official offer letter is attached to this email. You can also access your offer letter at the secure link below:'
     : 'You can access your official offer letter at the secure link below:';
   const attachNoticeHtml = hasAttachment
-    ? '<p>Your official offer letter is attached to this email as a PDF document. You can also view or download it directly using the secure link below:</p>'
-    : '<p>You can view or download your official offer letter directly using the secure link below:</p>';
+    ? '<span>Your official offer letter is attached to this email as a PDF. You can also download it with the button below.</span>'
+    : '<span>You can view or download your official offer letter with the button below.</span>';
+
+  // Admin-set WhatsApp group invite link; button is hidden when unset or invalid
+  const { validateWhatsappGroupUrl } = require('../controllers/settingsController');
+  const siteSetting = await Setting.findOne({ key: 'site' }).lean();
+  const groupCheck = validateWhatsappGroupUrl(siteSetting && siteSetting.whatsappGroupUrl);
+  const whatsappGroupUrl = groupCheck.valid ? groupCheck.url : '';
+  const weeks = offerLetter.programSnapshot && offerLetter.programSnapshot.durationWeeks;
+  const durationLabel = `${weeks || 4} Weeks`;
 
   const mailOptions = {
     from: fromSender.trim(),
     to: job.recipientEmail,
     subject: `NOXIRA Internship Offer: ${application.programTitle || application.programCode}`,
-    text: `Congratulations ${offerLetter.recipientSnapshot?.fullName || 'Candidate'}!\n\nYour application ${application.applicationId} for ${application.programTitle || application.programCode} has been approved.\n\n${attachNoticeText}\n${downloadUrl}\n\nNote: This secure link is valid for 72 hours.`,
-    html: `
-      <div style="font-family: sans-serif; line-height: 1.6; color: #1e293b;">
-        <h2>NOXIRA Internship Offer</h2>
+    text: `Congratulations ${offerLetter.recipientSnapshot?.fullName || 'Candidate'}!\n\nYour application ${application.applicationId} for ${application.programTitle || application.programCode} has been approved.\n\n${attachNoticeText}\n${downloadUrl}${whatsappGroupUrl ? `\n\nJoin the WhatsApp group: ${whatsappGroupUrl}` : ''}\n\nNote: This secure link is valid for 72 hours.`,
+    html: wrapEmailHtml(`
+        <h2 class="nx-text" style="margin: 0 0 12px 0; color: #0f172a;">Congratulations, your internship offer is here</h2>
         <p>Dear <strong>${safeCandidateName}</strong>,</p>
-        <p>Congratulations! Your application (<strong>${safeAppId}</strong>) for <strong>${safeProgram}</strong> has been approved.</p>
-        ${attachNoticeHtml}
-        <p><a href="${downloadUrl}" style="background-color: #0f172a; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; display: inline-block;">Download Offer Letter (PDF)</a></p>
-        <p style="font-size: 13px; color: #64748b;">This secure download link is valid for 72 hours.</p>
-      </div>
-    `,
-    attachments
+        <p>Your application has been approved. ${attachNoticeHtml}</p>
+        ${infoCards([
+          ['Candidate', offerLetter.recipientSnapshot?.fullName || 'Candidate'],
+          ['Application ID', application.applicationId],
+          ['Programme', application.programTitle || application.programCode],
+          ['Issue date', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })],
+          ['Duration', durationLabel],
+          ['Mode', 'Remote']
+        ])}
+        ${button(downloadUrl, 'Download Offer Letter (PDF)')}
+        ${whatsappSection(whatsappGroupUrl)}
+        ${nextSteps([
+          'Read your offer letter carefully.',
+          'Reply to this email to confirm: "I, [Your Full Name], accept the internship offer from NOXIRA TECHNOLOGIES and agree to its terms."',
+          'Complete the assignment-based projects and tasks shared with you during the programme.'
+        ])}
+        ${tipsList('Tips for a successful internship', [
+          `Start early and keep a steady pace through all ${weeks || 4} weeks.`,
+          'Ask questions in the WhatsApp group when you are stuck.',
+          'Submit original work and meet the submission deadlines.',
+          'Keep your Application ID handy; you will need it for any query.'
+        ])}
+        <p class="nx-muted" style="font-size: 13px; color: #64748b; margin-top: 20px;">This secure download link is valid for 72 hours. For help, write to <a class="nx-link" href="mailto:internship@getnoxira.tech" style="color: #0369a1;">internship@getnoxira.tech</a>.</p>
+        ${signature()}
+    `, 'Internship Offer'),
+    attachments: [...attachments, ...getLogoAttachments()]
   };
 
   try {
