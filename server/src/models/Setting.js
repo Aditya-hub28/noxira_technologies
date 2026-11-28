@@ -18,6 +18,10 @@ const SettingSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
+  contactNumbers: {
+    type: [String],
+    default: []
+  },
   form1ColumnMapping: [
     {
       header: { type: String, required: true },

@@ -68,6 +68,51 @@ export default function AdminSettingsPage() {
     }
   };
 
+  // Contact (call) numbers: several allowed
+  const [contactList, setContactList] = useState([]);
+  const [inputContact, setInputContact] = useState('');
+  const [ctError, setCtError] = useState('');
+  const [ctSuccess, setCtSuccess] = useState('');
+  const [ctSubmitting, setCtSubmitting] = useState(false);
+
+  const loadContactNumbers = async () => {
+    try {
+      const res = await api.adminGetContactNumbers();
+      setContactList(Array.isArray(res?.contactNumbers) ? res.contactNumbers : []);
+    } catch (err) {
+      setCtError(err.message || 'Failed to load contact numbers.');
+    }
+  };
+
+  const saveContactNumbers = async (next, okMsg) => {
+    setCtError('');
+    setCtSuccess('');
+    setCtSubmitting(true);
+    try {
+      const res = await api.adminUpdateContactNumbers(next);
+      setContactList(Array.isArray(res?.contactNumbers) ? res.contactNumbers : []);
+      setInputContact('');
+      setCtSuccess(okMsg);
+      await refetchSettings();
+    } catch (err) {
+      setCtError(err.message || 'Failed to update contact numbers.');
+    } finally {
+      setCtSubmitting(false);
+    }
+  };
+
+  const addContactNumber = (e) => {
+    e.preventDefault();
+    const v = inputContact.trim();
+    if (!v) { setCtError('Enter a number to add.'); return; }
+    const added = v.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    saveContactNumbers([...contactList.map((n) => `+${n}`), ...added], added.length > 1 ? 'Contact numbers added. They are now live on the Contact Support page.' : 'Contact number added. It is now live on the Contact Support page.');
+  };
+
+  const removeContactNumber = (n) => {
+    saveContactNumbers(contactList.filter((x) => x !== n).map((x) => `+${x}`), 'Contact number removed.');
+  };
+
   const fetchCurrentSettings = async () => {
     setLoading(true);
     setFetchError('');
@@ -86,6 +131,7 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     fetchCurrentSettings();
     loadWhatsapp();
+    loadContactNumbers();
   }, []);
 
   const validateUrl = (urlToValidate) => {
@@ -335,7 +381,7 @@ export default function AdminSettingsPage() {
         <div>
           <h2 className="text-base font-black text-slate-900 tracking-tight">WhatsApp Number</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Used by the "Chat on WhatsApp" and "Get a quote" buttons on the Services page and shown on Contact Support. Include the country code, for example +91 98765 43210.
+            Used by the "Chat on WhatsApp" and "Get a quote" buttons on the Services page and shown (tap to chat) on Contact Support. It stays a single number. Include the country code, for example +91 98765 43210.
           </p>
         </div>
         <div className="text-xs text-slate-600">
@@ -374,6 +420,61 @@ export default function AdminSettingsPage() {
               Clear Number
             </button>
           )}
+        </form>
+      </div>
+
+      {/* Contact numbers (multiple) */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div>
+          <h2 className="text-base font-black text-slate-900 tracking-tight">Contact Numbers</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Call numbers shown on the Contact Support page. Visitors can tap a number to call. You can add up to 5, one at a time or several separated by commas. The WhatsApp number above stays a single number. Include the country code, for example +91 98765 43210.
+          </p>
+        </div>
+        <div className="text-xs text-slate-600">
+          {contactList.length === 0 ? (
+            <span className="italic text-slate-500">No contact numbers added yet.</span>
+          ) : (
+            <ul className="space-y-2">
+              {contactList.map((n) => (
+                <li key={n} className="flex items-center gap-3" data-testid="admin-contact-number">
+                  <span className="font-mono font-bold text-slate-900">+{n}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeContactNumber(n)}
+                    disabled={ctSubmitting}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {ctError && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800">{ctError}</div>
+        )}
+        {ctSuccess && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800">{ctSuccess}</div>
+        )}
+        <form onSubmit={addContactNumber} className="flex flex-wrap items-center gap-3">
+          <input
+            type="tel"
+            placeholder="+91 98765 43210"
+            value={inputContact}
+            onChange={(e) => { setInputContact(e.target.value); setCtError(''); }}
+            className="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          />
+          <button
+            type="submit"
+            disabled={ctSubmitting}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition disabled:opacity-50"
+          >
+            <Save className="w-4 h-4 text-amber-400" />
+            Add Number
+          </button>
         </form>
       </div>
 

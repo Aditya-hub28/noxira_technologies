@@ -22,6 +22,10 @@
 .nxdoc .ways li{display:flex;gap:.7rem;align-items:flex-start;margin:.7rem 0}
 .nxdoc .ways svg{width:1.05rem;height:1.05rem;margin-top:.3rem;color:#38c8ff;flex:none}
 .nxdoc .ways b{color:#fff;font-weight:600}
+.nxdoc .ways a{color:#38c8ff;text-decoration:underline;text-underline-offset:2px}
+.nxdoc .ways a:hover{color:#fff}
+html[data-theme="light"] .nxdoc .ways a{color:#0668a3}
+html[data-theme="light"] .nxdoc .ways a:hover{color:#101724}
 .nxdoc label{display:block;font-size:.78rem;font-weight:600;color:#d3d9e4;margin:1rem 0 .35rem}
 .nxdoc input,.nxdoc textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.9rem;color:#fff;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:.7rem;padding:.7rem .85rem;outline:none;transition:border-color .2s,box-shadow .2s}
 .nxdoc textarea{resize:vertical;min-height:7rem}

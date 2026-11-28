@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, MapPin, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, MapPin, Mail, Phone, MessageCircle } from 'lucide-react';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { SUPPORT_EMAIL, SUPPORT_LOCATION } from '../config/supportContact';
 import '../doc.css';
@@ -10,7 +10,7 @@ import '../doc.css';
  * validates and shows a notice. Nothing is sent anywhere.
  */
 export default function ContactSupportPage() {
-  const { whatsappNumber } = useSiteSettings();
+  const { whatsappNumber, contactNumbers } = useSiteSettings();
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [notice, setNotice] = useState('');
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -30,9 +30,16 @@ export default function ContactSupportPage() {
         <h2>Ways to reach us</h2>
         <ul className="ways">
           <li><MapPin /><span><b>Visit Us:</b> {SUPPORT_LOCATION}</span></li>
-          <li><Mail /><span><b>Email:</b> <span data-testid="support-email">{SUPPORT_EMAIL}</span></span></li>
+          <li><Mail /><span><b>Email:</b> <a data-testid="support-email" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span></li>
+          {contactNumbers && contactNumbers.length > 0 ? (
+            <li><Phone /><span><b>Call Us:</b>{' '}
+              {contactNumbers.map((n, i) => (
+                <span key={n}>{i > 0 ? ', ' : ''}<a data-testid="support-phone" href={`tel:+${n}`}>+{n}</a></span>
+              ))}
+            </span></li>
+          ) : null}
           {whatsappNumber ? (
-            <li><Phone /><span><b>Call Us and WhatsApp:</b> <span data-testid="support-whatsapp">+{whatsappNumber}</span></span></li>
+            <li><MessageCircle /><span><b>WhatsApp:</b> <a data-testid="support-whatsapp" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">+{whatsappNumber}</a></span></li>
           ) : null}
         </ul>
       </section>

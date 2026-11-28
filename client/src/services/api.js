@@ -129,6 +129,8 @@ export const api = {
   adminGetGoogleForm1: () => request('/admin/settings/google-form-1'),
   adminUpdateGoogleForm1: (url) => request('/admin/settings/google-form-1', { method: 'PUT', body: JSON.stringify({ url }) }),
   adminGetWhatsapp: () => request('/admin/settings/whatsapp'),
+  adminGetContactNumbers: () => request('/admin/settings/contact-numbers'),
+  adminUpdateContactNumbers: (numbers) => request('/admin/settings/contact-numbers', { method: 'PUT', body: JSON.stringify({ numbers }) }),
   adminUpdateWhatsapp: (number) => request('/admin/settings/whatsapp', { method: 'PUT', body: JSON.stringify({ number }) })
 };
 
