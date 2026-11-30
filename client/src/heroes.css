@@ -86,6 +86,7 @@
   display: inline-block;
   flex-shrink: 0;
   white-space: nowrap;
+  font-family: 'Clash Display', 'Space Grotesk', system-ui, sans-serif;
   font-size: clamp(48px, 8.5vw, 150px);
   font-weight: 800;
   letter-spacing: -0.03em;
