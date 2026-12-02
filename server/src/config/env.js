@@ -26,6 +26,12 @@ const config = {
     USER: process.env.SMTP_USER || '',
     PASS: process.env.SMTP_PASS || '',
     FROM: process.env.SMTP_FROM || ''
+  },
+  // One summary email per day listing every certificate and offer letter mail sent.
+  // Set MAIL_SUMMARY_TO to an empty value to turn it off.
+  MAIL_SUMMARY: {
+    TO: process.env.MAIL_SUMMARY_TO === undefined ? 'noxiratechnologies@gmail.com' : process.env.MAIL_SUMMARY_TO,
+    HOUR_IST: parseInt(process.env.MAIL_SUMMARY_HOUR_IST || '22', 10)
   }
 };
 
