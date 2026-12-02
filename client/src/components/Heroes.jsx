@@ -290,18 +290,24 @@ export default function Hero({ googleForm1Url, isFormConfigured, noteMessage, on
     );
 
     const mqs = r.querySelector('.mqs');
+    const tilt = r.querySelector('.mqs-r');
     const fit = () => {
-      if (!mqs) return;
-      const ws = [...mqs.children];
+      if (!mqs || !tilt) return;
+      const ws = [...tilt.children];
       const nat =
         ws.reduce((a, w) => a + w.offsetHeight, 0) +
-        parseFloat(getComputedStyle(mqs).rowGap || 0) * (ws.length - 1);
-      // Fit the stack to the conveyor's own box (not the viewport height) and keep a
-      // small margin so the tilted rows never slice at the top or bottom edge.
+        parseFloat(getComputedStyle(tilt).rowGap || 0) * (ws.length - 1);
+      if (!nat) return;
+      // Cover the conveyor's own box at every zoom: the -3deg rotation swings the
+      // stack vertically by width * sin(tilt) across the screen, so the scaled
+      // stack must be taller than the box by that amount (plus a small margin),
+      // otherwise rows hard-slice at the top/bottom edge at some zoom levels.
+      const angle = (3 * Math.PI) / 180;
       const area = mqs.clientHeight || window.innerHeight;
-      mqs.style.setProperty(
+      const need = (area + mqs.clientWidth * Math.sin(angle)) * 1.02;
+      tilt.style.setProperty(
         '--fit',
-        Math.min(1.6, Math.max(0.45, (area * 0.95) / (nat * Math.cos((3 * Math.PI) / 180)))).toFixed(3)
+        Math.min(3, Math.max(0.45, need / (nat * Math.cos(angle)))).toFixed(3)
       );
     };
 
@@ -343,19 +349,21 @@ export default function Hero({ googleForm1Url, isFormConfigured, noteMessage, on
     <section className="hv hv2" ref={root}>
       <div className="lt" />
       <div className="lt2" />
-      <div className="mqs" key={isMobile ? 'mobile-conveyor' : 'desktop-conveyor'}>
-        {allRows.map((r, i) => (
-          <div className="mqw" key={i}>
-            <div className="mq">
-              {r.map((w, j) => (
-                <span key={j} className={(j + i) % 2 ? 'o' : ''}>
-                  {w}
-                  <em>/</em>
-                </span>
-              ))}
+      <div className="mqs">
+        <div className="mqs-r" key={isMobile ? 'mobile-conveyor' : 'desktop-conveyor'}>
+          {allRows.map((r, i) => (
+            <div className="mqw" key={i}>
+              <div className="mq">
+                {r.map((w, j) => (
+                  <span key={j} className={(j + i) % 2 ? 'o' : ''}>
+                    {w}
+                    <em>/</em>
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       <div className="hv-c one">
