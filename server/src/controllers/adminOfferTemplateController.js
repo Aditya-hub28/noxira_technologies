@@ -417,14 +417,14 @@ exports.getTemplatePdf = async (req, res, next) => {
     }
 
     let pdfBuffer = null;
-    if (template.pdfStoragePath && fs.existsSync(template.pdfStoragePath)) {
-      pdfBuffer = fs.readFileSync(template.pdfStoragePath);
+    if (template.pdfStoragePath && (await storageService.storedFileExists(template.pdfStoragePath))) {
+      pdfBuffer = await storageService.readStoredFile(template.pdfStoragePath);
     } else if (template.isSample) {
       pdfBuffer = await offerPdfService.generateSampleOfferTemplatePdf();
     }
 
     if (!pdfBuffer || pdfBuffer.length === 0) {
-      return res.status(404).json({ success: false, message: 'Template PDF file not found on disk.' });
+      return res.status(404).json({ success: false, message: 'Template PDF file not found in storage.' });
     }
 
     res.setHeader('Content-Type', 'application/pdf');

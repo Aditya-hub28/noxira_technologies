@@ -438,19 +438,20 @@ async function autoSeedIfEmpty() {
 
     // Fallback: the manifest written at activation time, trusted only when the
     // file it points to still hashes to the approved SHA-256.
-    const loadFromManifest = () => {
+    const loadFromManifest = async () => {
       try {
         if (!fs.existsSync(manifestPath)) return null;
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
         if (manifest.pdfSha256 !== approvedSha) return null;
-        if (!manifest.pdfStoragePath || !fs.existsSync(manifest.pdfStoragePath)) return null;
-        const recognized = identifyApprovedOffer(fs.readFileSync(manifest.pdfStoragePath));
+        if (!manifest.pdfStoragePath || !(await storageService.storedFileExists(manifest.pdfStoragePath))) return null;
+        const manifestBuf = await storageService.readStoredFile(manifest.pdfStoragePath);
+        const recognized = identifyApprovedOffer(manifestBuf);
         if (!recognized.approved) return null;
         return {
           name: typeof manifest.name === 'string' && manifest.name.trim() ? manifest.name : APPROVED_OFFER_NAME,
           pdfSha256: recognized.sha256,
           pdfStoragePath: manifest.pdfStoragePath,
-          pdfSizeBytes: fs.statSync(manifest.pdfStoragePath).size,
+          pdfSizeBytes: manifestBuf.length,
           pageCount: manifest.pageCount || 1,
           pageDimensions: manifest.pageDimensions || [{ pageNumber: 1, width: 594.96, height: 841.92 }],
           fields: recognized.fields
@@ -460,7 +461,7 @@ async function autoSeedIfEmpty() {
       }
     };
 
-    const templateDataToRestore = (await loadFromRepoAsset()) || loadFromManifest();
+    const templateDataToRestore = (await loadFromRepoAsset()) || (await loadFromManifest());
 
     if (templateDataToRestore) {
       try {

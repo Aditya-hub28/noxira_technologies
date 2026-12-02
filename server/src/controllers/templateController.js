@@ -1,6 +1,6 @@
 const path = require('path');
-const fs = require('fs');
 const Template = require('../models/Template');
+const storageService = require('../services/storageService');
 const { generateCertificatePdf } = require('../services/pdfService');
 
 exports.getTemplates = async (req, res, next) => {
@@ -36,16 +36,11 @@ exports.uploadBackground = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please upload an image file (PNG/JPG)' });
     }
 
-    const storageDir = path.resolve(__dirname, '../../storage/templates');
-    if (!fs.existsSync(storageDir)) {
-      fs.mkdirSync(storageDir, { recursive: true });
-    }
-
-    const ext = path.extname(req.file.originalname) || '.png';
+    const ext = (path.extname(req.file.originalname) || '.png').toLowerCase();
     const filename = `template_bg_${Date.now()}${ext}`;
-    const targetPath = path.join(storageDir, filename);
 
-    await fs.promises.writeFile(targetPath, req.file.buffer);
+    // Stored on the active backend (local disk or R2), survives restarts either way.
+    const savedRef = await storageService.saveTemplateImageFile(req.file.buffer, filename);
 
     let template = await Template.findOne({ isActive: true });
     if (!template) {
@@ -53,15 +48,15 @@ exports.uploadBackground = async (req, res, next) => {
     }
 
     // Clean up previous custom background file if exists
-    if (template.backgroundAssetPath && fs.existsSync(template.backgroundAssetPath) && template.backgroundAssetPath !== targetPath) {
+    if (template.backgroundAssetPath && template.backgroundAssetPath !== savedRef) {
       try {
-        await fs.promises.unlink(template.backgroundAssetPath);
+        await storageService.deleteStoredFile(template.backgroundAssetPath);
       } catch (err) {
         // Non-blocking cleanup
       }
     }
 
-    template.backgroundAssetPath = targetPath;
+    template.backgroundAssetPath = savedRef;
     template.useCustomBackground = true;
     await template.save();
 
@@ -137,9 +132,9 @@ exports.resetToDefaultBorder = async (req, res, next) => {
   try {
     let template = await Template.findOne({ isActive: true });
     if (template) {
-      if (template.backgroundAssetPath && fs.existsSync(template.backgroundAssetPath)) {
+      if (template.backgroundAssetPath) {
         try {
-          await fs.promises.unlink(template.backgroundAssetPath);
+          await storageService.deleteStoredFile(template.backgroundAssetPath);
         } catch (unlinkErr) {
           console.warn('Failed to delete old template background file:', unlinkErr.message);
         }

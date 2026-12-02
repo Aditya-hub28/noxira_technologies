@@ -21,14 +21,19 @@ function setR2ClientForTests(client) {
   cachedClient = client;
 }
 
-async function putObject(key, body) {
+async function putObject(key, body, contentType = 'application/pdf') {
   const { PutObjectCommand } = require('@aws-sdk/client-s3');
   await getR2Client().send(new PutObjectCommand({
     Bucket: env.R2.BUCKET,
     Key: key,
     Body: body,
-    ContentType: 'application/pdf'
+    ContentType: contentType
   }));
+}
+
+async function deleteObject(key) {
+  const { DeleteObjectCommand } = require('@aws-sdk/client-s3');
+  await getR2Client().send(new DeleteObjectCommand({ Bucket: env.R2.BUCKET, Key: key }));
 }
 
 async function getObjectBuffer(key) {
@@ -57,4 +62,4 @@ async function headObject(key) {
   }
 }
 
-module.exports = { putObject, getObjectBuffer, getObjectStream, headObject, setR2ClientForTests };
+module.exports = { putObject, deleteObject, getObjectBuffer, getObjectStream, headObject, setR2ClientForTests };
