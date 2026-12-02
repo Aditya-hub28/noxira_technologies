@@ -52,10 +52,15 @@
 }
 
 /* Background animated word conveyor.
-   The mask lives on .mqs (untransformed, hero coordinates) so the top/bottom
-   fade bands stay level with the hero edges; the tilt + fit scale lives on the
-   inner .mqs-r, whose stack is sized by JS to cover the hero at any zoom
-   including the vertical swing the rotation adds at the screen edges. */
+   The mask lives on .mqs (untransformed, hero coordinates) so the edge
+   fades stay level with the hero edges; the tilt + fit scale lives on the
+   inner .mqs-r, whose stack is sized by JS to fit INSIDE the hero at any
+   zoom, reserving the vertical swing the rotation adds at the screen edges.
+   Rows never clip: .mqw must stay overflow visible, because the scaled
+   stack is narrower than the hero and an overflow clip would land mid-viewport
+   as a hard vertical line (and slice glyph descenders at each row's line box).
+   Edge softness comes from the mask alone; the hero's own overflow hidden
+   clips only where the mask is already transparent. */
 .mqs {
   position: absolute;
   inset: 0;
@@ -78,7 +83,6 @@
 }
 
 .mqw {
-  overflow: hidden;
   white-space: nowrap;
 }
 

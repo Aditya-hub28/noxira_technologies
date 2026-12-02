@@ -293,31 +293,41 @@ export default function Hero({ googleForm1Url, isFormConfigured, noteMessage, on
     const tilt = r.querySelector('.mqs-r');
     const fit = () => {
       if (!mqs || !tilt) return;
-      const ws = [...tilt.children];
-      const nat =
-        ws.reduce((a, w) => a + w.offsetHeight, 0) +
-        parseFloat(getComputedStyle(tilt).rowGap || 0) * (ws.length - 1);
-      if (!nat) return;
-      // Fit the stack INSIDE the conveyor's box at every zoom: rows must stay
-      // whole, never bleed past the top/bottom edge and hard-slice. The -3deg
-      // rotation swings the stack vertically by width * sin(tilt), so reserve
-      // that swing (plus a small margin) before scaling down to fit.
-      const angle = (3 * Math.PI) / 180;
-      const area = mqs.clientHeight || window.innerHeight;
-      const width = mqs.clientWidth || window.innerWidth;
-      const room = area * 0.98 - width * Math.sin(angle);
-      tilt.style.setProperty(
-        '--fit',
-        Math.min(1, Math.max(0.3, room / (nat * Math.cos(angle)))).toFixed(3)
-      );
+      // Measure the CONTENT's real rotated extent at scale 1 (union of the
+      // row boxes, not the container, whose own box is inset:0 and useless),
+      // then scale down so the rows sit fully inside the hero box. Measuring
+      // beats geometry math: exact at any zoom, font load state, row count
+      // and window size, so no row ever bleeds past the top/bottom edge and
+      // hard-slices. (Rows are center-justified and scale is about the
+      // center, so one pass is exact.)
+      if (!tilt.children.length) return; // rows not built yet; keep last fit
+      tilt.style.setProperty('--fit', '1');
+      const hb = mqs.getBoundingClientRect();
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const w of tilt.children) {
+        const b = w.getBoundingClientRect();
+        if (b.top < top) top = b.top;
+        if (b.bottom > bottom) bottom = b.bottom;
+      }
+      const contentH = bottom - top;
+      if (!isFinite(contentH) || contentH <= 0 || !hb.height) return;
+      const s = Math.min(1, (hb.height * 0.98) / contentH);
+      tilt.style.setProperty('--fit', s.toFixed(3));
+      return s;
     };
 
+    fit(); // immediate first fit; the poll below keeps it converged
+
     let lw = window.innerWidth;
+    let lh = window.innerHeight;
     const onResize = () => {
-      if (window.innerWidth === lw) return;
+      const wChanged = window.innerWidth !== lw;
+      if (!wChanged && window.innerHeight === lh) return;
       lw = window.innerWidth;
+      lh = window.innerHeight;
       fit();
-      convs.forEach((c) => c.rebuild());
+      if (wChanged) convs.forEach((c) => c.rebuild());
     };
     window.addEventListener('resize', onResize);
     cleanups.push(() => window.removeEventListener('resize', onResize));
@@ -327,6 +337,29 @@ export default function Hero({ googleForm1Url, isFormConfigured, noteMessage, on
       fit();
       convs.forEach((c) => c.rebuild());
     });
+
+    // The conveyor rows finish building late (behind the intro), and font
+    // swap / async content can change the stack height after the first fit.
+    // Poll-fit every 500ms until the result is stable (or ~12s pass).
+    let lastFit = null;
+    let stableRuns = 0;
+    let pollRuns = 0;
+    const fitPoll = setInterval(() => {
+      if (!alive) {
+        clearInterval(fitPoll);
+        return;
+      }
+      const s = fit();
+      pollRuns += 1;
+      if (s != null && lastFit != null && Math.abs(s - lastFit) < 0.002) {
+        stableRuns += 1;
+      } else {
+        stableRuns = 0;
+      }
+      if (s != null) lastFit = s;
+      if (stableRuns >= 2 || pollRuns >= 24) clearInterval(fitPoll);
+    }, 500);
+    cleanups.push(() => clearInterval(fitPoll));
 
     return tw;
   }, [isMobile]);
