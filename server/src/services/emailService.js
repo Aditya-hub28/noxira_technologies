@@ -5,6 +5,9 @@ const Certificate = require('../models/Certificate');
 const Participant = require('../models/Participant');
 const AuditLog = require('../models/AuditLog');
 const { generate128BitToken } = require('./qrService');
+const fs = require('fs');
+const storageService = require('./storageService');
+const lorPdfService = require('./lorPdfService');
 const { getLogoAttachments, wrapEmailHtml, detailsCard, button, infoCards, tipsList, signature } = require('./emailBranding');
 
 function esc(v) {
@@ -234,6 +237,30 @@ async function processClaimedJob(jobId, workerLockId) {
   };
 
   try {
+    // Letter of Recommendation: one email carries the certificate PDF and the LOR
+    // (studio template when active, otherwise the built-in NOXIRA letter).
+    // A render failure fails the job (visible to admin) instead of silently
+    // sending without the LOR.
+    {
+      const lorPdf = await lorPdfService.renderLorForCertificate(cert, participant);
+      const certPath = cert.fileStorage && cert.fileStorage.diskPath;
+      if (certPath && (await storageService.storedFileExists(certPath))) {
+        mailOptions.attachments = [
+          ...mailOptions.attachments,
+          { filename: `NOXIRA_Certificate_${cert.certificateNumber}.pdf`, content: await storageService.readStoredFile(certPath), contentType: 'application/pdf' }
+        ];
+      }
+      mailOptions.attachments = [
+        ...mailOptions.attachments,
+        { filename: `NOXIRA_LOR_${cert.certificateNumber}.pdf`, content: lorPdf, contentType: 'application/pdf' }
+      ];
+      mailOptions.subject = `Your Certificate and Letter of Recommendation: ${cert.programTitle} [${cert.certificateNumber}]`;
+      mailOptions.html = mailOptions.html.replace(
+        'has been issued.</p>',
+        'has been issued. Your Letter of Recommendation is attached to this same email.</p>'
+      );
+    }
+
     const mailClient = getTransporter();
     const info = await mailClient.sendMail(mailOptions);
 
