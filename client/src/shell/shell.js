@@ -72,7 +72,7 @@ export function mountShell() {
     ];
   }
 
-  const S = { p: 0, m: 0, m2: 0, e: 0, pr: 0, num: 1, st: Array(N_ST).fill(0) };
+  const S = { a: 0, p: 0, m: 0, m2: 0, e: 0, e2: 0, pr: 0, num: 1, st: Array(N_ST).fill(0) };
 
   function layout() {
     if (!svg) return;
@@ -115,9 +115,13 @@ export function mountShell() {
     const d = 420 * (1 - e);
     wN && wN.setAttribute('opacity', e);
     wN && wN.setAttribute('transform', `translate(${d} 0)`);
-    wR && wR.setAttribute('opacity', e);
-    wR && wR.setAttribute('transform', `translate(${-d} 0)`);
-    if (counter) counter.style.opacity = 0.92 * S.num;
+    const e2 = S.e2;
+    const d2 = 420 * (1 - e2);
+    wR && wR.setAttribute('opacity', e2);
+    wR && wR.setAttribute('transform', `translate(${-d2} 0)`);
+    const ain = S.a;
+    iconG && iconG.setAttribute('opacity', ain);
+    if (counter) counter.style.opacity = 0.92 * S.num * ain;
   }
 
   function draw() {
@@ -151,16 +155,18 @@ export function mountShell() {
   }
 
   const tl = gsap.timeline({ paused: true, onUpdate: draw });
-  tl.to(S, { p: 1, duration: 1.3, ease: 'power2.inOut' }, 0)
-    .to(S, { num: 0, duration: 0.175, ease: 'power1.out' }, 1.3)
-    .to(S, { m: 1, duration: 0.575, ease: 'power3.inOut' }, 1.4)
-    .to(S, { e: 1, duration: 0.65, ease: 'power4.out' }, 1.55)
-    .to(S, { m2: 1, duration: 0.65, ease: 'power3.inOut' }, 2.35)
-    .to(S, { pr: 1, duration: 1.2, ease: 'power3.out' }, 2.5);
+  tl.to(S, { a: 1, duration: 0.5, ease: 'sine.out' }, 0)
+    .to(S, { p: 1, duration: 1.5, ease: 'power3.inOut' }, 0)
+    .to(S, { num: 0, duration: 0.25, ease: 'sine.inOut' }, 1.5)
+    .to(S, { m: 1, duration: 0.7, ease: 'power3.inOut' }, 1.65)
+    .to(S, { e: 1, duration: 0.75, ease: 'expo.out' }, 1.85)
+    .to(S, { e2: 1, duration: 0.75, ease: 'expo.out' }, 1.97)
+    .to(S, { m2: 1, duration: 0.85, ease: 'power3.inOut' }, 2.85)
+    .to(S, { pr: 1, duration: 1.1, ease: 'power3.out' }, 3.1);
 
   const ord = [...Array(N_ST).keys()];
   for (let i = 0; i < N_ST; i++) {
-    tl.to(S.st, { [i]: 1, duration: 0.85, ease: 'power2.inOut' }, 2.475 + ord[i] * 0.025);
+    tl.to(S.st, { [i]: 1, duration: 0.8, ease: 'power3.inOut' }, 3.0 + ord[i] * 0.015);
   }
 
   function lens() {
@@ -183,12 +189,12 @@ export function mountShell() {
   lens();
   window.addEventListener('resize', lens);
 
-  tl.call(() => window.dispatchEvent(new Event('noxira:prepare')), null, 2.025);
-  tl.call(() => window.dispatchEvent(new Event('noxira:mount')), null, 2.65);
+  tl.call(() => window.dispatchEvent(new Event('noxira:prepare')), null, 2.3);
+  tl.call(() => window.dispatchEvent(new Event('noxira:mount')), null, 3.35);
   tl.call(() => {
     window.dispatchEvent(new Event('noxira:ready'));
-  }, null, 3.15);
-  tl.to({}, { duration: 0.01 }, 3.2);
+  }, null, 3.85);
+  tl.to({}, { duration: 0.01 }, 4.05);
 
   function play() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
