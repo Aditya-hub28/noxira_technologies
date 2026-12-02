@@ -183,6 +183,12 @@ async function saveOfferLetterPdf(arg1, arg2) {
   };
 }
 
+async function saveLorTemplateFile(buffer, filename) {
+  const safeFilename = String(filename || `lor_${Date.now()}.pdf`).replace(/[^a-zA-Z0-9_.-]/g, '_');
+  const filePath = await persistPdf('lor_templates', safeFilename, buffer);
+  return { diskPath: filePath, filename: safeFilename, fileSizeBytes: buffer.length, sha256Checksum: sha256Of(buffer), toString() { return filePath; } };
+}
+
 function imageContentType(filename) {
   const ext = path.extname(filename).toLowerCase();
   if (ext === '.png') return 'image/png';
@@ -248,6 +254,7 @@ module.exports = {
   storedFileSize,
   readStoredFile,
   openStoredReadStream,
+  saveLorTemplateFile,
   saveCertificateFile,
   getCertificateReadStream,
   verifyFileIntegrity,

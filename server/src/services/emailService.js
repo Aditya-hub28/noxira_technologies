@@ -5,6 +5,9 @@ const Certificate = require('../models/Certificate');
 const Participant = require('../models/Participant');
 const AuditLog = require('../models/AuditLog');
 const { generate128BitToken } = require('./qrService');
+const fs = require('fs');
+const LorTemplate = require('../models/LorTemplate');
+const lorPdfService = require('./lorPdfService');
 const { getLogoAttachments, wrapEmailHtml, detailsCard, button, infoCards, tipsList, signature } = require('./emailBranding');
 
 function esc(v) {
@@ -234,6 +237,31 @@ async function processClaimedJob(jobId, workerLockId) {
   };
 
   try {
+    // Letter of Recommendation: one email carries the certificate PDF and the LOR.
+    // If an LOR template is active, every certificate email must include it;
+    // a render failure fails the job (visible to admin) instead of silently
+    // sending without the LOR.
+    const activeLor = await LorTemplate.findOne({ isActive: true, isSample: false });
+    if (activeLor) {
+      const lorPdf = await lorPdfService.renderLorPdf(activeLor, lorPdfService.buildLorData(cert, participant));
+      const certPath = cert.fileStorage && cert.fileStorage.diskPath;
+      if (certPath && fs.existsSync(certPath)) {
+        mailOptions.attachments = [
+          ...mailOptions.attachments,
+          { filename: `NOXIRA_Certificate_${cert.certificateNumber}.pdf`, path: certPath, contentType: 'application/pdf' }
+        ];
+      }
+      mailOptions.attachments = [
+        ...mailOptions.attachments,
+        { filename: `NOXIRA_LOR_${cert.certificateNumber}.pdf`, content: lorPdf, contentType: 'application/pdf' }
+      ];
+      mailOptions.subject = `Your Certificate and Letter of Recommendation: ${cert.programTitle} [${cert.certificateNumber}]`;
+      mailOptions.html = mailOptions.html.replace(
+        'has been issued.</p>',
+        'has been issued. Your Letter of Recommendation is attached to this same email.</p>'
+      );
+    }
+
     const mailClient = getTransporter();
     const info = await mailClient.sendMail(mailOptions);
 

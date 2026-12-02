@@ -33,6 +33,7 @@ import DashboardOverview from './pages/DashboardOverview';
 import AdminProgramsPage from './pages/AdminProgramsPage';
 import AdminApplicationsPage from './pages/AdminApplicationsPage';
 import AdminOfferTemplatesPage from './pages/AdminOfferTemplatesPage';
+import AdminLorTemplatesPage from './pages/AdminLorTemplatesPage';
 import ParticipantsPage from './pages/ParticipantsPage';
 import CsvImportPage from './pages/CsvImportPage';
 import Form1ImportPage from './pages/Form1ImportPage';
@@ -66,6 +67,7 @@ function AdminConsole({ admin, onLogout }) {
     { id: 'form1-import', label: 'Form 1 Import', icon: FileSpreadsheet },
     { id: 'form2-import', label: 'Form 2 Import', icon: FileSpreadsheet },
     { id: 'templates', label: 'Certificate Studio', icon: Sliders },
+    { id: 'lor-templates', label: 'LOR Studio', icon: FileText },
     { id: 'issuance', label: 'Batch Issuance', icon: Award },
     { id: 'certificates', label: 'Certificates Registry', icon: ShieldCheck },
     { id: 'distribution', label: 'Email Distribution', icon: Send },
@@ -166,6 +168,9 @@ function AdminConsole({ admin, onLogout }) {
         )}
         {adminTab === 'form2-import' && (
           <Form2ImportPage />
+        )}
+        {adminTab === 'lor-templates' && (
+          <AdminLorTemplatesPage />
         )}
         {adminTab === 'templates' && (
           <TemplatePreviewPage />

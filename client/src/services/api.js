@@ -115,6 +115,19 @@ export const api = {
     credentials: 'include'
   }),
   adminActivateOfferTemplate: (id, payload) => request(`/admin/offer-templates/${encodeURIComponent(id)}/activate`, { method: 'POST', body: JSON.stringify(payload) }),
+  // Admin LOR Templates
+  adminGetLorTemplates: () => request('/admin/lor-templates'),
+  adminGetLorTemplateDetail: (id) => request(`/admin/lor-templates/${encodeURIComponent(id)}`),
+  adminGetLorTemplatePdf: (id) => fetch(`${BASE_URL}/admin/lor-templates/${encodeURIComponent(id)}/pdf`, { credentials: 'include' }),
+  adminUploadLorTemplate: (formData) => request('/admin/lor-templates/upload', { method: 'POST', body: formData }),
+  adminUpdateLorTemplate: (id, payload) => request(`/admin/lor-templates/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminPreviewLorTemplate: (id, payload) => fetch(`${BASE_URL}/admin/lor-templates/${encodeURIComponent(id)}/preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+    credentials: 'include'
+  }),
+  adminActivateLorTemplate: (id, payload) => request(`/admin/lor-templates/${encodeURIComponent(id)}/activate`, { method: 'POST', body: JSON.stringify(payload) }),
 
   // Site Settings (Form 1 intake link)
   getPublicSettings: () => request('/settings/public'),

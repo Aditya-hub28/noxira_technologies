@@ -10,7 +10,8 @@
     "seed:demo": "node src/scripts/seedDemoData.js",
     "test": "node tests/runAllTests.js && node tests/r2Storage.test.js && node tests/r2TemplateStorage.test.js",
     "test:approved-offer": "node tests/approvedOfferTemplate.test.js",
-    "test:reviews": "node tests/reviewModeration.test.js"
+    "test:reviews": "node tests/reviewModeration.test.js",
+    "test:lor": "node tests/lorStudio.test.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
