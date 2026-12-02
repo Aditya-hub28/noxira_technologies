@@ -157,7 +157,7 @@
   margin-bottom: -0.14em;
 }
 
-.hv2 .hl span {
+.hv2 .hl > span {
   display: inline-block;
   white-space: nowrap;
   background: linear-gradient(180deg, #ffffff 30%, #8f98a6 118%);
@@ -274,7 +274,7 @@
     padding-bottom: 0.28em;
     margin-bottom: -0.14em;
   }
-  .hv2 .hl span {
+  .hv2 .hl > span {
     white-space: normal;
     word-break: normal;
     overflow-wrap: break-word;
