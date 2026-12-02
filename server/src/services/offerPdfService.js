@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const fontkit = require('fontkit');
 const { PDFDocument, rgb, degrees, StandardFonts } = require('pdf-lib');
+const storageService = require('./storageService');
 
 const REGULAR_FONT_PATH = path.resolve(__dirname, '../assets/fonts/NoxiraUnicode-Regular.ttf');
 const BOLD_FONT_PATH = path.resolve(__dirname, '../assets/fonts/NoxiraUnicode-Bold.ttf');
@@ -350,14 +351,18 @@ async function renderOfferPdf(templateOrBuffer, arg2 = {}, arg3 = {}, arg4 = {})
   if (Buffer.isBuffer(templateOrBuffer)) {
     pdfBuffer = templateOrBuffer;
   } else if (typeof templateOrBuffer === 'string') {
-    if (fs.existsSync(templateOrBuffer)) {
+    if (storageService.isRemoteRef(templateOrBuffer)) {
+      pdfBuffer = await storageService.readStoredFile(templateOrBuffer);
+    } else if (fs.existsSync(templateOrBuffer)) {
       pdfBuffer = await fs.promises.readFile(templateOrBuffer);
     } else {
       pdfBuffer = Buffer.from(templateOrBuffer);
     }
   } else if (templateOrBuffer && typeof templateOrBuffer === 'object') {
     fields = templateOrBuffer.fields || [];
-    if (templateOrBuffer.pdfStoragePath && fs.existsSync(templateOrBuffer.pdfStoragePath)) {
+    if (templateOrBuffer.pdfStoragePath && storageService.isRemoteRef(templateOrBuffer.pdfStoragePath)) {
+      pdfBuffer = await storageService.readStoredFile(templateOrBuffer.pdfStoragePath);
+    } else if (templateOrBuffer.pdfStoragePath && fs.existsSync(templateOrBuffer.pdfStoragePath)) {
       pdfBuffer = await fs.promises.readFile(templateOrBuffer.pdfStoragePath);
     } else if (templateOrBuffer.pdfBuffer) {
       pdfBuffer = templateOrBuffer.pdfBuffer;

@@ -137,19 +137,10 @@ async function saveOfferTemplateFile(arg1, arg2) {
     pdfBuffer = arg2;
   }
 
-  const dir = path.join(env.STORAGE_DIR, 'offer_templates');
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  }
-
   const safeFilename = `${templateFilename.replace(/[^a-zA-Z0-9_.-]/g, '_')}`;
-  const filePath = path.join(dir, safeFilename);
+  const sha256Checksum = sha256Of(pdfBuffer);
 
-  const hashSum = crypto.createHash('sha256');
-  hashSum.update(pdfBuffer);
-  const sha256Checksum = hashSum.digest('hex');
-
-  await fs.promises.writeFile(filePath, pdfBuffer, { mode: 0o600 });
+  const filePath = await persistPdf('offer_templates', safeFilename, pdfBuffer);
 
   return {
     diskPath: filePath,
@@ -192,6 +183,65 @@ async function saveOfferLetterPdf(arg1, arg2) {
   };
 }
 
+function imageContentType(filename) {
+  const ext = path.extname(filename).toLowerCase();
+  if (ext === '.png') return 'image/png';
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  if (ext === '.webp') return 'image/webp';
+  return 'application/octet-stream';
+}
+
+// Local directory for certificate background images (matches the historical
+// server/storage/templates location used by the template controller).
+function templateImageDir() {
+  return path.resolve(env.STORAGE_DIR, '..', 'templates');
+}
+
+/**
+ * Saves an uploaded certificate background image to the active backend.
+ * Returns the stored reference (disk path for 'local', 'r2://templates/<file>' for 'r2').
+ */
+async function saveTemplateImageFile(arg1, arg2) {
+  let imageBuffer, imageFilename;
+  if (Buffer.isBuffer(arg1)) {
+    imageBuffer = arg1;
+    imageFilename = typeof arg2 === 'string' ? arg2 : `template_bg_${Date.now()}.png`;
+  } else {
+    imageFilename = typeof arg1 === 'string' ? arg1 : `template_bg_${Date.now()}.png`;
+    imageBuffer = arg2;
+  }
+
+  const safeFilename = imageFilename.replace(/[^a-zA-Z0-9_.-]/g, '_');
+
+  if (useR2()) {
+    const key = `templates/${safeFilename}`;
+    await r2.putObject(key, imageBuffer, imageContentType(safeFilename));
+    return `${R2_PREFIX}${key}`;
+  }
+
+  const dir = templateImageDir();
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
+  const filePath = path.join(dir, safeFilename);
+  await fs.promises.writeFile(filePath, imageBuffer, { mode: 0o600 });
+  return filePath;
+}
+
+/** Deletes a stored file (disk path or r2:// ref). Returns true when something was removed. */
+async function deleteStoredFile(ref) {
+  if (!ref) return false;
+  if (isRemoteRef(ref)) {
+    await r2.deleteObject(remoteKey(ref));
+    return true;
+  }
+  if (fs.existsSync(ref)) {
+    await fs.promises.unlink(ref);
+    return true;
+  }
+  return false;
+}
+
 module.exports = {
   isRemoteRef,
   storedFileExists,
@@ -202,5 +252,7 @@ module.exports = {
   getCertificateReadStream,
   verifyFileIntegrity,
   saveOfferTemplateFile,
+  saveTemplateImageFile,
+  deleteStoredFile,
   saveOfferLetterPdf
 };

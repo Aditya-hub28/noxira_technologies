@@ -3,6 +3,7 @@ const path = require('path');
 const fontkit = require('@pdf-lib/fontkit');
 const { PDFDocument, rgb, StandardFonts, degrees } = require('pdf-lib');
 const { generateVerificationQRCodeBuffer } = require('./qrService');
+const storageService = require('./storageService');
 
 /**
  * Formats a date into "DD Month YYYY"
@@ -166,7 +167,8 @@ async function generateCertificatePdf({
   customLayout = null
 }) {
   // No custom uploaded background: use the approved NOXIRA template (v2).
-  const hasUploadedBg = Boolean(customBackgroundBuffer) || Boolean(backgroundImagePath && fs.existsSync(backgroundImagePath));
+  // backgroundImagePath may be a disk path or an r2:// reference.
+  const hasUploadedBg = Boolean(customBackgroundBuffer) || (await storageService.storedFileExists(backgroundImagePath));
   if (!hasUploadedBg) {
     return generateNoxiraTemplateCertificate({
       recipientName, programTitle, startDate, endDate, issueDate,
@@ -196,11 +198,11 @@ async function generateCertificatePdf({
 
   // 1. Check for custom background image (from Canva/Figma upload)
   let bgBuf = customBackgroundBuffer;
-  if (!bgBuf && backgroundImagePath && fs.existsSync(backgroundImagePath)) {
+  if (!bgBuf && backgroundImagePath && (await storageService.storedFileExists(backgroundImagePath))) {
     try {
-      bgBuf = fs.readFileSync(backgroundImagePath);
+      bgBuf = await storageService.readStoredFile(backgroundImagePath);
     } catch (err) {
-      console.warn('Could not read background image from disk:', err.message);
+      console.warn('Could not read background image from storage:', err.message);
     }
   }
 
