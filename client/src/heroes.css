@@ -182,6 +182,11 @@
   font-weight: 700;
 }
 
+/* keep the trailing period glued to "real" when the headline wraps */
+.hv2 .nw {
+  white-space: nowrap;
+}
+
 /* Hero Lede paragraph */
 .hv2 .lede {
   max-width: 56ch;

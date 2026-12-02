@@ -409,7 +409,8 @@ export default function Hero({ googleForm1Url, isFormConfigured, noteMessage, on
             </i>
             <i className="hl">
               <span className="ac">
-                is to build something real<b className="pd">.</b>
+                is to build something{" "}
+                <span className="nw">real<b className="pd">.</b></span>
               </span>
             </i>
           </h1>
