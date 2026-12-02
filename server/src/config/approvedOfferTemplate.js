@@ -3,7 +3,7 @@ const fields = require('./approvedOfferFields.json');
 
 // The signed PDF is intentionally NOT stored in public source. The owner uploads
 // the exact privately delivered asset through the authenticated template studio.
-const APPROVED_OFFER_SHA256 = '461dacc94ceb2c1ab47b2adf6366aebbc844e41258894dff85c61d3af57ebaee';
+const APPROVED_OFFER_SHA256 = '0805302023a5d731b9a6ee220a75bb351d07db963fa3e2bec7ef82db789ff62a';
 const APPROVED_OFFER_NAME = 'NOXIRA approved signed offer (4 weeks)';
 
 function isApprovedOfferTemplate(template) {

@@ -366,7 +366,7 @@ exports.activateTemplate = async (req, res, next) => {
     await template.save();
 
     // Persist private state manifest for scoped restore in development environments
-    if (template.pdfSha256 === '461dacc94ceb2c1ab47b2adf6366aebbc844e41258894dff85c61d3af57ebaee') {
+    if (template.pdfSha256 === '0805302023a5d731b9a6ee220a75bb351d07db963fa3e2bec7ef82db789ff62a') {
       try {
         const path = require('path');
         const manifestPath = path.resolve(__dirname, '../../storage/certificates/offer_templates/approved_template_manifest.json');
