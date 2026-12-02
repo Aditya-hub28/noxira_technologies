@@ -370,7 +370,7 @@ async function processOfferDeliveryJob(jobId) {
   let hasAttachment = false;
 
   if (isCustom) {
-    if (!offerLetter.pdfPath || !fs.existsSync(offerLetter.pdfPath)) {
+    if (!offerLetter.pdfPath || !(await storageService.storedFileExists(offerLetter.pdfPath))) {
       job.status = 'FAILED';
       job.lastError = 'OFFER_PDF_MISSING: Stored offer letter PDF file does not exist on disk';
       job.lastAttemptAt = new Date();
@@ -383,8 +383,8 @@ async function processOfferDeliveryJob(jobId) {
       return { success: false, reason: job.lastError };
     }
 
-    const stat = fs.statSync(offerLetter.pdfPath);
-    if (stat.size === 0) {
+    const offerPdfBytes = await storageService.readStoredFile(offerLetter.pdfPath);
+    if (offerPdfBytes.length === 0) {
       job.status = 'FAILED';
       job.lastError = 'OFFER_PDF_EMPTY: Stored offer letter PDF file is 0 bytes';
       job.lastAttemptAt = new Date();
@@ -398,7 +398,7 @@ async function processOfferDeliveryJob(jobId) {
     }
 
     if (offerLetter.pdfSha256 && offerLetter.pdfSha256 !== 'pending') {
-      const fileBytes = fs.readFileSync(offerLetter.pdfPath);
+      const fileBytes = offerPdfBytes;
       const computedHash = crypto.createHash('sha256').update(fileBytes).digest('hex');
       if (computedHash !== offerLetter.pdfSha256) {
         job.status = 'FAILED';
@@ -415,11 +415,13 @@ async function processOfferDeliveryJob(jobId) {
     }
 
     const safeFilename = `NOXIRA_Offer_${application.applicationId.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-    attachments.push({
-      filename: safeFilename,
-      path: offerLetter.pdfPath,
-      contentType: 'application/pdf'
-    });
+    const offerAttachment = { filename: safeFilename, contentType: 'application/pdf' };
+    if (storageService.isRemoteRef(offerLetter.pdfPath)) {
+      offerAttachment.content = offerPdfBytes;
+    } else {
+      offerAttachment.path = offerLetter.pdfPath;
+    }
+    attachments.push(offerAttachment);
     hasAttachment = true;
   }
 

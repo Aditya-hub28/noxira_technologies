@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { storedFileExists, storedFileSize, openStoredReadStream } = require('../services/storageService');
 const path = require('path');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
@@ -197,25 +198,25 @@ exports.downloadOfferLetter = async (req, res, next) => {
       });
     }
 
-    if (!fs.existsSync(offer.pdfPath)) {
+    if (!(await storedFileExists(offer.pdfPath))) {
       return res.status(404).json({
         success: false,
         message: 'Offer letter document file is unavailable.'
       });
     }
 
-    const stat = fs.statSync(offer.pdfPath);
+    const pdfSize = await storedFileSize(offer.pdfPath);
 
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="NOXIRA-Offer-${offer.applicationId}.pdf"`,
-      'Content-Length': stat.size,
+      'Content-Length': pdfSize,
       'Cache-Control': 'private, no-cache, no-store, must-revalidate',
       Pragma: 'no-cache',
       Expires: '0'
     });
 
-    const fileStream = fs.createReadStream(offer.pdfPath);
+    const fileStream = await openStoredReadStream(offer.pdfPath);
     fileStream.pipe(res);
   } catch (error) {
     next(error);
