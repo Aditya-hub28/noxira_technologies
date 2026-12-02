@@ -25,7 +25,9 @@ const config = {
     PORT: parseInt(process.env.SMTP_PORT || '587', 10),
     USER: process.env.SMTP_USER || '',
     PASS: process.env.SMTP_PASS || '',
-    FROM: process.env.SMTP_FROM || ''
+    FROM: process.env.SMTP_FROM || '',
+    // Internal archive copy of every certificate / offer letter email (set empty to disable)
+    BCC: process.env.SMTP_BCC !== undefined ? process.env.SMTP_BCC.trim() : 'noxiratechnologies@gmail.com'
   }
 };
 

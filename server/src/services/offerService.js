@@ -443,6 +443,7 @@ async function processOfferDeliveryJob(jobId) {
   const mailOptions = {
     from: fromSender.trim(),
     to: job.recipientEmail,
+    ...(env.SMTP && env.SMTP.BCC && env.SMTP.BCC.toLowerCase() !== String(job.recipientEmail).toLowerCase() ? { bcc: env.SMTP.BCC } : {}),
     subject: `NOXIRA Internship Offer: ${application.programTitle || application.programCode}`,
     text: `Congratulations ${offerLetter.recipientSnapshot?.fullName || 'Candidate'}!\n\nYour application ${application.applicationId} for ${application.programTitle || application.programCode} has been approved.\n\n${attachNoticeText}\n${downloadUrl}${whatsappGroupUrl ? `\n\nJoin the WhatsApp group: ${whatsappGroupUrl}` : ''}\n\nNote: This secure link is valid for 72 hours.`,
     html: wrapEmailHtml(`

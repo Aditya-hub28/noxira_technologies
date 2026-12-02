@@ -199,6 +199,7 @@ async function processClaimedJob(jobId, workerLockId) {
   const mailOptions = {
     from: senderAddress,
     to: job.recipientEmail,
+    ...(env.SMTP && env.SMTP.BCC && env.SMTP.BCC.toLowerCase() !== String(job.recipientEmail).toLowerCase() ? { bcc: env.SMTP.BCC } : {}),
     subject: `Your Certificate of Achievement: ${cert.programTitle} [${cert.certificateNumber}]`,
     headers: {
       'X-Idempotency-Key': job.providerIdempotencyKey
