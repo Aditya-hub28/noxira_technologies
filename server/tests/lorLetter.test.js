@@ -43,6 +43,6 @@ test('bundled template has no baked-in letter text and output has no leftover te
   assert.ok(text.includes('Ms. Anjali Mishra'));
   assert.ok(!/their internship|they gained/i.test(text), 'old neutral text must not remain');
   assert.strictEqual((text.match(/Letter of Recommendation/g) || []).length, 1); // big title only
-  assert.ok(/TO WHOM IT MAY CONCERN\s*\n/.test(text) && !/CONCERN\s+Letter of Recommendation/i.test(text), 'heading line is just TO WHOM IT MAY CONCERN');
+  assert.ok(/TO WHOM IT MAY CONCERN,\s*\n/.test(text) && !/CONCERN,?\s+Letter of Recommendation/i.test(text), 'heading line is just TO WHOM IT MAY CONCERN,');
   assert.strictEqual((text.match(/Date:/g) || []).length, 1);
 });
