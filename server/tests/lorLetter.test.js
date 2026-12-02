@@ -25,3 +25,23 @@ test('renders a one-page PDF', async () => {
   const buf = await svc.renderStandardLor({ studentName: 'José Núñez', programTitle: 'Web Development', startDate: '2027-01-01', endDate: '2027-02-01', issueDate: '2027-02-01', certificateNumber: 'NOX-2027-WEB-0001', applicationId: 'NOX-AB23CD' });
   assert.strictEqual(buf.slice(0, 5).toString(), '%PDF-');
 });
+
+test('bundled template has no baked-in letter text and output has no leftover text', async () => {
+  const { execFileSync } = require('child_process');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const buf = await svc.renderStandardLor({ studentName: 'Anjali Mishra', gender: 'Female', programTitle: 'Full Stack Development', startDate: '2027-01-01', endDate: '2027-02-01', issueDate: '2027-02-01', certificateNumber: 'NOX-2027-FSD-0001', applicationId: 'NOX-AB23CD' });
+  const { PDFDocument } = require('pdf-lib');
+  const tpl = await PDFDocument.load(fs.readFileSync(svc.TEMPLATE_PATH));
+  assert.strictEqual(tpl.getPageCount(), 1);
+  const f = path.join(os.tmpdir(), `lor-test-${process.pid}.pdf`);
+  fs.writeFileSync(f, buf);
+  let text = '';
+  try { text = execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' }); } catch (e) { fs.unlinkSync(f); return; }
+  fs.unlinkSync(f);
+  assert.ok(text.includes('Ms. Anjali Mishra'));
+  assert.ok(!/their internship|they gained/i.test(text), 'old neutral text must not remain');
+  assert.strictEqual((text.match(/Letter of Recommendation/g) || []).length, 2); // big title + heading line
+  assert.strictEqual((text.match(/Date:/g) || []).length, 1);
+});

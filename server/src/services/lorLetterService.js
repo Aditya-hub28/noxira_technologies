@@ -3,14 +3,15 @@ const path = require('path');
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
 // Built-in Letter of Recommendation. The bundled template keeps the NOXIRA
-// design (logo, header, signature, stamp, footer). The letter text is drawn by
-// code so names, dates and pronouns can change per student.
+// design (logo, header, signature, stamp, footer) and carries no letter text.
+// Every label and the whole letter body is drawn by code, so names, dates and
+// pronouns change per student and text extraction shows only the real text.
 const TEMPLATE_PATH = path.resolve(__dirname, '../../assets/lor/lor-standard-template.pdf');
 
 const PAGE_H = 841.89;
 const LEFT = 80;
 const RIGHT = 521;
-const FONT_SIZE = 10.6;
+const FONT_SIZE = 11;
 const LINE = 17.2;
 
 function ordinal(n) {
@@ -79,9 +80,9 @@ function buildParagraphs(d) {
   const domain = domainOf(d.programTitle);
   const verb = (singular, plural) => (p.plural ? plural : singular);
   return [
-    { gap: 0, segs: [{ t: 'TO WHOM IT MAY CONCERN Letter of Recommendation', b: true }] },
+    { gap: 2.2, segs: [{ t: 'TO WHOM IT MAY CONCERN Letter of Recommendation', b: true }] },
     {
-      gap: 7,
+      gap: 10.6,
       justify: true,
       segs: [
         { t: 'This letter is to formally recommend ' },
@@ -91,7 +92,7 @@ function buildParagraphs(d) {
         { t: ' as a ' },
         { t: role, b: true },
         { t: ' from ' },
-        { t: `${formatLorDate(d.startDate)} to ${formatLorDate(d.endDate)}.`, b: true }
+        { t: `${formatLorDate(d.startDate)} ${`to ${formatLorDate(d.endDate)}.`.replace(/ /g, '\u00a0')}`, b: true }
       ]
     },
     {
@@ -102,7 +103,7 @@ function buildParagraphs(d) {
       }]
     },
     {
-      gap: 12,
+      gap: 8.5,
       segs: [{ t: `Throughout the internship, ${p.subject} gained practical exposure in ` }, { t: `${domain},`, b: true }, { t: ' including:' }]
     },
     {
@@ -118,7 +119,7 @@ function buildParagraphs(d) {
       segs: [{ t: 'Professional Practices:', b: true }, { t: ' Problem-solving, debugging, documentation and presenting work professionally.' }]
     },
     {
-      gap: 11,
+      gap: 18,
       justify: true,
       segs: [{
         t: `We appreciate ${p.possessive} participation and contributions during ${p.possessive} internship and wish ${p.object} continued success in ${p.possessive} academic and professional journey.`
@@ -131,9 +132,9 @@ function layoutLines(paragraph, fonts, safe, indent) {
   const words = [];
   for (const seg of paragraph.segs) {
     const font = seg.b ? fonts.bold : fonts.regular;
-    for (const w of safe(seg.t).split(/\s+/).filter(Boolean)) words.push({ w, font });
+    for (const w of safe(seg.t).split(/[ \t\r\n]+/).filter(Boolean)) words.push({ w: w.replace(/\u00a0/g, ' '), font });
   }
-  const maxW = RIGHT - LEFT - indent;
+  const maxW = RIGHT - LEFT - indent - (paragraph.bullet ? 5 : 0);
   const lines = [];
   let cur = [];
   let curW = 0;
@@ -168,9 +169,6 @@ async function renderStandardLor(data) {
   const safe = (s) => winAnsiSafe(regular, s);
   const ink = rgb(0.18, 0.2, 0.24);
   const y = (top) => PAGE_H - top - 8.2; // top of text line -> baseline
-
-  // Clear the sample paragraph text inside the white letter box.
-  page.drawRectangle({ x: 66, y: PAGE_H - 637, width: 470, height: 637 - 190, color: rgb(1, 1, 1) });
 
   // Header values (labels are part of the template).
   const val = (text, x, top) => page.drawText(safe(text), { x, y: y(top), size: FONT_SIZE, font: regular, color: ink });
