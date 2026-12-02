@@ -11,8 +11,7 @@ import ReviewMarquee from '../components/ReviewMarquee';
 import CertificateShowcase from '../components/CertificateShowcase';
 import ServiceShapes from '../components/ServiceShapes';
 import ProgramShowcase from '../components/ProgramShowcase';
-import { useFitSections } from '../utils/fitSections';
-import '../fit-sections.css';
+import '../home-sections.css';
 import {
   ShieldCheck,
   ArrowRight,
@@ -177,7 +176,6 @@ const SERVICES = [
 
 export default function HomePage() {
   const { programs, loading, configured } = useProgrammeCatalogue();
-  useFitSections([loading, programs]);
 
   const { googleForm1Url, isFormConfigured, loading: settingsLoading, error: settingsError } =
     useSiteSettings();

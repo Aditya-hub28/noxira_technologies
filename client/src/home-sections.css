@@ -1,0 +1,85 @@
+/* Homepage section layout (scoped to .home-one-screen).
+   Every section takes the height its content needs - nothing is forced to
+   fill the screen and nothing is scaled down. Sections are separated by a
+   divider line with generous breathing room, and the content uses the full
+   width of the screen with only a small side margin. */
+
+/* Section rhythm: content-sized sections with a divider and a real gap */
+.home-one-screen > section:not(.hv) {
+  border-top: 1px solid rgba(255, 255, 255, 0.20);
+  padding-top: clamp(56px, 10vh, 120px);
+  padding-bottom: clamp(56px, 10vh, 120px);
+}
+
+@media (min-width: 1024px) {
+  /* Wide layout: the shared .wrap caps at 1180px + 6vw padding, which leaves
+     big empty bands on desktop. On the homepage let content span the screen
+     with a small gutter instead. */
+  .home-one-screen .wrap {
+    max-width: none;
+    padding-left: clamp(24px, 3.5vw, 72px);
+    padding-right: clamp(24px, 3.5vw, 72px);
+  }
+  .home-one-screen > section > .wrap {
+    width: 100%;
+  }
+
+  /* Journey board: let the rail + panel and the step pills use the width too */
+  .home-one-screen .jb-main {
+    width: min(1440px, 100%);
+  }
+  .home-one-screen .jb-pills {
+    width: min(1040px, 100%);
+  }
+  .home-one-screen .jb-cap {
+    max-width: 720px;
+  }
+
+  /* Programme cards: bigger type and padding now that cards are wider */
+  .home-one-screen .program-card {
+    padding: clamp(22px, 1.8vw, 34px);
+  }
+  .home-one-screen .program-card h3 {
+    font-size: clamp(19px, 1.3vw, 25px);
+  }
+  .home-one-screen .program-card > p {
+    font-size: clamp(13px, 0.95vw, 16px);
+  }
+  .home-one-screen .program-card-actions a {
+    font-size: clamp(12px, 0.85vw, 14px);
+  }
+
+  /* Quick action cards: slightly larger type on wide screens */
+  .home-one-screen .card b {
+    font-size: clamp(18px, 1.25vw, 24px);
+  }
+  .home-one-screen .card span {
+    font-size: clamp(13px, 0.95vw, 16px);
+  }
+
+  /* Navbar: keep every link and control inside the pill on narrower desktop
+     widths (which is what browser zoom-in produces). */
+  @media (max-width: 1320px) {
+    #nav {
+      gap: 18px;
+      padding: 0 20px;
+      font-size: 14px;
+    }
+    #nav .nlinks {
+      margin-left: 150px;
+    }
+    #nav .nxa {
+      margin-left: 10px;
+      padding: 6px 13px;
+      font-size: 13px;
+    }
+    #nav .nxd {
+      margin-left: 12px;
+      font-size: 13px;
+    }
+  }
+}
+
+html[data-theme="light"] .home-one-screen > section:not(.hv) {
+  border-top-color: rgba(13, 20, 32, 0.18);
+}
