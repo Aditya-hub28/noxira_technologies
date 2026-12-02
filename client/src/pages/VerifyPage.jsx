@@ -190,7 +190,7 @@ export default function VerifyPage() {
     const stripH = window.innerWidth < 560 ? 100 : 64;
     const availH = window.innerHeight - headBottom - 64 - 54 - stripH - 40;
     const cardH = Math.max(180, Math.min(509, availH));
-    panel.style.setProperty('--cardw', `${Math.min(720, Math.round((cardH * 2000) / 1414))}px`);
+    panel.style.setProperty('--cardw', `${Math.min(820, Math.round((cardH * 2000) / 1414))}px`);
 
     const w1 = Math.min(920, Math.round(window.innerWidth * 0.96));
     panel.style.transition = 'none';

@@ -1,0 +1,218 @@
+/* Homepage section layout (scoped to .home-one-screen).
+   Every section takes the height its content needs - nothing is forced to
+   fill the screen and nothing is scaled down. Sections are separated by a
+   divider line with generous breathing room, the content uses the full width
+   of the screen with only a small side margin, and text runs slightly larger
+   than the base scale on desktop. */
+
+/* Section rhythm: content-sized sections with a divider and a real gap */
+.home-one-screen > section:not(.hv) {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  padding-top: clamp(56px, 10vh, 120px);
+  padding-bottom: clamp(56px, 10vh, 120px);
+}
+
+html[data-theme="light"] .home-one-screen > section:not(.hv) {
+  border-top-color: rgba(13, 20, 32, 0.18);
+}
+
+@media (min-width: 1024px) {
+  /* Wide layout: the shared .wrap caps at 1180px + 6vw padding, which leaves
+     big empty bands on desktop. On the homepage let content span the screen
+     with a small gutter instead. */
+  .home-one-screen .wrap {
+    max-width: none;
+    padding-left: clamp(24px, 3.5vw, 72px);
+    padding-right: clamp(24px, 3.5vw, 72px);
+  }
+  .home-one-screen > section > .wrap {
+    width: 100%;
+  }
+
+  /* Journey board: let the rail + panel and the step pills use the width too */
+  .home-one-screen .jb-main {
+    width: min(1440px, 100%);
+  }
+  .home-one-screen .jb-pills {
+    width: min(1040px, 100%);
+  }
+  .home-one-screen .jb-cap {
+    max-width: 720px;
+  }
+
+  /* ---- Modest text bump (~10-15%) across homepage sections ---- */
+
+  /* Shared: kicker, section headings, lede */
+  .home-one-screen .kick {
+    font-size: 13px;
+  }
+  .home-one-screen main > section > .wrap > h2,
+  .home-one-screen section > .wrap > h2 {
+    font-size: clamp(28px, 4.8vw, 58px);
+  }
+  .home-one-screen .lede {
+    font-size: clamp(16px, 1.25vw, 20px);
+  }
+
+  /* Quick action cards */
+  .home-one-screen .card small {
+    font-size: 13px;
+  }
+  .home-one-screen .card b {
+    font-size: clamp(20px, 1.4vw, 27px);
+  }
+  .home-one-screen .card span {
+    font-size: clamp(14px, 1.05vw, 18px);
+  }
+  .home-one-screen .card .gb {
+    font-size: 14px;
+  }
+
+  /* Journey board */
+  .home-one-screen .jb-cap small {
+    font-size: 13px;
+  }
+  .home-one-screen .jb-cap b {
+    font-size: clamp(20px, 2.6vw, 25px);
+  }
+  .home-one-screen .jb-cap span {
+    font-size: 15.5px;
+  }
+  .home-one-screen .jb-pill {
+    font-size: 13px;
+  }
+  .home-one-screen .jb-stop-num {
+    font-size: 13px;
+  }
+  .home-one-screen .jb-stop-word {
+    font-size: 12px;
+  }
+  .home-one-screen .jb-stop-title {
+    font-size: 15px;
+  }
+  .home-one-screen .jb-panel-head small {
+    font-size: 13px;
+  }
+  .home-one-screen .jb-panel h3 {
+    font-size: clamp(22px, 2.9vw, 29px);
+  }
+  .home-one-screen .jb-panel-desc {
+    font-size: 16px;
+  }
+  .home-one-screen .jb-col h4 {
+    font-size: 13px;
+  }
+  .home-one-screen .jb-col li {
+    font-size: 16px;
+  }
+  .home-one-screen .jb-act p {
+    font-size: 16.5px;
+  }
+  .home-one-screen .jb-link {
+    font-size: 14.5px;
+  }
+
+  /* Services ("What we build") content text; mock chrome stays as is */
+  .home-one-screen .sx-top small {
+    font-size: 13px;
+  }
+  .home-one-screen .sx-card p {
+    font-size: 16.5px;
+  }
+  .home-one-screen .sx-chips li {
+    font-size: 13.5px;
+  }
+  .home-one-screen .sx-web h3,
+  .home-one-screen .sx-cert h3 {
+    font-size: 23.5px;
+  }
+  .home-one-screen .sx-web p,
+  .home-one-screen .sx-cert p {
+    font-size: 15.5px;
+  }
+
+  /* Programme cards */
+  .home-one-screen .program-heading h2 {
+    font-size: clamp(33px, 4.4vw, 56px);
+  }
+  .home-one-screen .program-heading > p:last-child {
+    font-size: 16.5px;
+  }
+  .home-one-screen .program-card {
+    padding: clamp(22px, 1.8vw, 34px);
+  }
+  .home-one-screen .program-card h3 {
+    font-size: clamp(21px, 1.45vw, 28px);
+  }
+  .home-one-screen .program-card > p {
+    font-size: clamp(14.5px, 1.05vw, 18px);
+  }
+  .home-one-screen .program-category {
+    font-size: 11px;
+  }
+  .home-one-screen .program-card-actions a {
+    font-size: clamp(13px, 0.95vw, 15.5px);
+  }
+  .home-one-screen .program-directory p {
+    font-size: 13.5px;
+  }
+  .home-one-screen .program-directory .gb {
+    font-size: 14.5px;
+  }
+
+  /* Certificate teaser copy; the certificate graphic itself is untouched */
+  .home-one-screen .cert-copy h2 {
+    font-size: clamp(31px, 3.4vw, 49px);
+  }
+  .home-one-screen .cert-intro {
+    font-size: 18px;
+  }
+  .home-one-screen .cert-detail strong {
+    font-size: 15.5px;
+  }
+  .home-one-screen .cert-detail p > span {
+    font-size: 14.5px;
+  }
+  .home-one-screen .cert-actions .gb {
+    font-size: 14.5px;
+  }
+  .home-one-screen .cert-action-note {
+    font-size: 12.5px;
+  }
+
+  /* Reviews marquee */
+  .home-one-screen .rv-demo {
+    font-size: 0.85rem;
+  }
+  .home-one-screen .rv-text {
+    font-size: 15.5px;
+  }
+  .home-one-screen .rv-id b {
+    font-size: 15.5px;
+  }
+  .home-one-screen .rv-id small {
+    font-size: 13px;
+  }
+
+  /* Navbar: keep every link and control inside the pill on narrower desktop
+     widths (which is what browser zoom-in produces). */
+  @media (max-width: 1320px) {
+    #nav {
+      gap: 18px;
+      padding: 0 20px;
+      font-size: 14px;
+    }
+    #nav .nlinks {
+      margin-left: 150px;
+    }
+    #nav .nxa {
+      margin-left: 10px;
+      padding: 6px 13px;
+      font-size: 13px;
+    }
+    #nav .nxd {
+      margin-left: 12px;
+      font-size: 13px;
+    }
+  }
+}

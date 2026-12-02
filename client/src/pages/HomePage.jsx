@@ -11,6 +11,7 @@ import ReviewMarquee from '../components/ReviewMarquee';
 import CertificateShowcase from '../components/CertificateShowcase';
 import ServiceShapes from '../components/ServiceShapes';
 import ProgramShowcase from '../components/ProgramShowcase';
+import '../home-sections.css';
 import {
   ShieldCheck,
   ArrowRight,
@@ -226,7 +227,7 @@ export default function HomePage() {
   }, [loading, programs]);
 
   return (
-    <main>
+    <main className="home-one-screen">
       <div className="glow" />
 
       {/* Hero section with GSAP animated conveyor and Build. Learn. Ship. */}

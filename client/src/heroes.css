@@ -51,27 +51,38 @@
   pointer-events: none;
 }
 
-/* Background animated word conveyor */
+/* Background animated word conveyor.
+   The mask lives on .mqs (untransformed, hero coordinates) so the edge
+   fades stay level with the hero edges; the tilt + fit scale lives on the
+   inner .mqs-r, whose stack is sized by JS to fit INSIDE the hero at any
+   zoom, reserving the vertical swing the rotation adds at the screen edges.
+   Rows never clip: .mqw must stay overflow visible, because the scaled
+   stack is narrower than the hero and an overflow clip would land mid-viewport
+   as a hard vertical line (and slice glyph descenders at each row's line box).
+   Edge softness comes from the mask alone; the hero's own overflow hidden
+   clips only where the mask is already transparent. */
 .mqs {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.92;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.mqs-r {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1.6vh;
-  z-index: 1;
-  opacity: 0.92;
-  pointer-events: none;
-  transform: rotate(-3deg) scale(var(--fit, 1.05));
+  gap: 0;
+  transform: rotate(-3deg) scale(var(--fit, 1));
   will-change: transform;
-  -webkit-mask: linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 99%), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
-  -webkit-mask-composite: source-in;
-  mask: linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 99%), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
-  mask-composite: intersect;
 }
 
 .mqw {
-  overflow: hidden;
   white-space: nowrap;
 }
 
@@ -89,19 +100,19 @@
   font-size: clamp(48px, 8.5vw, 150px);
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 0.95;
+  line-height: 1.18;
   padding-right: 0.25em;
   background: linear-gradient(180deg, rgba(120, 200, 255, 0.14), rgba(40, 120, 230, 0.02) 95%);
   -webkit-background-clip: text;
   background-clip: text;
-  -webkit-text-stroke: 1px rgba(110, 190, 255, 0.38);
+  -webkit-text-stroke: 1.25px rgba(110, 190, 255, 0.5);
   color: transparent;
   backface-visibility: hidden;
 }
 
 .mq span.o {
   background: none !important;
-  -webkit-text-stroke: 1.2px rgba(120, 200, 255, 0.62) !important;
+  -webkit-text-stroke: 1.4px rgba(120, 200, 255, 0.74) !important;
   color: transparent !important;
   font-style: italic;
   font-weight: 700;
@@ -146,7 +157,7 @@
   margin-bottom: -0.14em;
 }
 
-.hv2 .hl span {
+.hv2 .hl > span {
   display: inline-block;
   white-space: nowrap;
   background: linear-gradient(180deg, #ffffff 30%, #8f98a6 118%);
@@ -169,6 +180,11 @@
 .hv2 .pd {
   display: inline-block;
   font-weight: 700;
+}
+
+/* keep the trailing period glued to "real" when the headline wraps */
+.hv2 .nw {
+  white-space: nowrap;
 }
 
 /* Hero Lede paragraph */
@@ -258,7 +274,7 @@
     padding-bottom: 0.28em;
     margin-bottom: -0.14em;
   }
-  .hv2 .hl span {
+  .hv2 .hl > span {
     white-space: normal;
     word-break: normal;
     overflow-wrap: break-word;
@@ -282,10 +298,11 @@
   }
   .mqs {
     inset: 84px -12% 20px;
-    justify-content: center;
-    gap: 1.2vh;
-    -webkit-mask: linear-gradient(180deg, transparent 0%, #000 6%, #000 93%, transparent 99%);
-    mask: linear-gradient(180deg, transparent 0%, #000 6%, #000 93%, transparent 99%);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+  .mqs-r {
+    gap: 0;
   }
   .mqw:nth-child(1) .mq span, .mqw:nth-child(4) .mq span, .mqw:nth-child(5) .mq span, .mqw:nth-child(8) .mq span { font-size: 56px; }
   .mqw:nth-child(2) .mq span, .mqw:nth-child(6) .mq span { font-size: 112px; }
@@ -326,7 +343,7 @@
     box-sizing: border-box;
   }
   .hv2 h1.big.hq {
-    font-size: clamp(22px, 7.8vw, 30px);
+    font-size: clamp(22px, 7.35vw, 30px);
     line-height: 1.2;
   }
   .hv-cta {
