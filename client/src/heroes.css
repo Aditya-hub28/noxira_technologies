@@ -105,14 +105,14 @@
   background: linear-gradient(180deg, rgba(120, 200, 255, 0.14), rgba(40, 120, 230, 0.02) 95%);
   -webkit-background-clip: text;
   background-clip: text;
-  -webkit-text-stroke: 1px rgba(110, 190, 255, 0.38);
+  -webkit-text-stroke: 1.25px rgba(110, 190, 255, 0.5);
   color: transparent;
   backface-visibility: hidden;
 }
 
 .mq span.o {
   background: none !important;
-  -webkit-text-stroke: 1.2px rgba(120, 200, 255, 0.62) !important;
+  -webkit-text-stroke: 1.4px rgba(120, 200, 255, 0.74) !important;
   color: transparent !important;
   font-style: italic;
   font-weight: 700;
