@@ -80,7 +80,7 @@ function buildParagraphs(d) {
   const domain = domainOf(d.programTitle);
   const verb = (singular, plural) => (p.plural ? plural : singular);
   return [
-    { gap: 2.2, segs: [{ t: 'TO WHOM IT MAY CONCERN Letter of Recommendation', b: true }] },
+    { gap: 2.2, segs: [{ t: 'TO WHOM IT MAY CONCERN', b: true }] },
     {
       gap: 10.6,
       justify: true,
