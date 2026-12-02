@@ -1,0 +1,108 @@
+/* Desktop "one screen per section" fit (homepage only, scoped to .home-one-screen).
+   Each section fills at least the viewport height and centres its content.
+   When a section's content is taller than the screen, utils/fitSections.js
+   scales just that section down with the CSS `zoom` property so it fits,
+   and re-fits on every resize - so browser zoom in/out never breaks the layout. */
+@media (min-width: 1024px) {
+  .home-one-screen > section:not(.hv) {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: clamp(48px, 9vh, 96px);
+    padding-bottom: clamp(48px, 9vh, 96px);
+  }
+  .home-one-screen > section > .wrap {
+    width: 100%;
+  }
+
+  /* Tighter vertical rhythm so short screens need less scaling */
+  .home-one-screen .kick {
+    margin-bottom: clamp(10px, 2vh, 20px);
+  }
+  .home-one-screen main > section > .wrap > h2,
+  .home-one-screen section > .wrap > h2 {
+    margin-bottom: clamp(18px, 3.2vh, 32px);
+  }
+
+  /* Journey board: compress decorative stack + panel on short screens */
+  .home-one-screen .jb {
+    gap: clamp(10px, 2vh, 22px);
+  }
+  .home-one-screen .jb-cap {
+    min-height: clamp(52px, 9.5vh, 96px);
+  }
+  .home-one-screen .jb-main {
+    margin-top: 6px;
+  }
+  .home-one-screen .jb-panel {
+    padding-top: clamp(16px, 2.6vh, 26px);
+    padding-bottom: clamp(16px, 2.6vh, 26px);
+  }
+  .home-one-screen .jb-panel-desc {
+    margin-bottom: clamp(8px, 1.6vh, 18px);
+  }
+  .home-one-screen .jb-col {
+    padding-top: clamp(12px, 2vh, 18px);
+    padding-bottom: clamp(12px, 2vh, 18px);
+  }
+  .home-one-screen .jb-col ul {
+    gap: clamp(6px, 1.1vh, 10px);
+  }
+
+  /* Services: phone mock height follows the screen instead of a fixed 640px */
+  .home-one-screen .sx-screen {
+    min-height: clamp(480px, 72vh, 640px);
+  }
+
+  /* Programmes: compress cards + heading on short screens */
+  .home-one-screen .program-heading {
+    margin-bottom: clamp(18px, 3.4vh, 36px);
+  }
+  .home-one-screen .program-card {
+    padding: clamp(18px, 2.6vh, 26px);
+  }
+  .home-one-screen .program-card-top {
+    margin-bottom: clamp(14px, 2.4vh, 27px);
+  }
+  .home-one-screen .program-directory {
+    margin-top: clamp(16px, 3vh, 32px);
+  }
+
+  /* Certificate teaser: compress copy stack on short screens */
+  .home-one-screen .cert-copy h2 {
+    margin-bottom: clamp(14px, 2.4vh, 24px);
+  }
+  .home-one-screen .cert-intro {
+    margin-bottom: clamp(14px, 2.4vh, 26px);
+  }
+  .home-one-screen .cert-detail {
+    margin-top: clamp(10px, 1.8vh, 18px);
+    margin-bottom: clamp(10px, 1.8vh, 18px);
+  }
+  .home-one-screen .cert-actions {
+    margin-top: clamp(16px, 3vh, 30px);
+  }
+
+  /* Navbar: keep every link and control inside the pill on narrower desktop
+     widths (which is what browser zoom-in produces). */
+  @media (max-width: 1320px) {
+    #nav {
+      gap: 18px;
+      padding: 0 20px;
+      font-size: 14px;
+    }
+    #nav .nlinks {
+      margin-left: 150px;
+    }
+    #nav .nxa {
+      margin-left: 10px;
+      padding: 6px 13px;
+      font-size: 13px;
+    }
+    #nav .nxd {
+      margin-left: 12px;
+      font-size: 13px;
+    }
+  }
+}
