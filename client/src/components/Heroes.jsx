@@ -298,16 +298,17 @@ export default function Hero({ googleForm1Url, isFormConfigured, noteMessage, on
         ws.reduce((a, w) => a + w.offsetHeight, 0) +
         parseFloat(getComputedStyle(tilt).rowGap || 0) * (ws.length - 1);
       if (!nat) return;
-      // Cover the conveyor's own box at every zoom: the -3deg rotation swings the
-      // stack vertically by width * sin(tilt) across the screen, so the scaled
-      // stack must be taller than the box by that amount (plus a small margin),
-      // otherwise rows hard-slice at the top/bottom edge at some zoom levels.
+      // Fit the stack INSIDE the conveyor's box at every zoom: rows must stay
+      // whole, never bleed past the top/bottom edge and hard-slice. The -3deg
+      // rotation swings the stack vertically by width * sin(tilt), so reserve
+      // that swing (plus a small margin) before scaling down to fit.
       const angle = (3 * Math.PI) / 180;
       const area = mqs.clientHeight || window.innerHeight;
-      const need = (area + mqs.clientWidth * Math.sin(angle)) * 1.02;
+      const width = mqs.clientWidth || window.innerWidth;
+      const room = area * 0.98 - width * Math.sin(angle);
       tilt.style.setProperty(
         '--fit',
-        Math.min(3, Math.max(0.45, need / (nat * Math.cos(angle)))).toFixed(3)
+        Math.min(1, Math.max(0.3, room / (nat * Math.cos(angle)))).toFixed(3)
       );
     };
 
