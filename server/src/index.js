@@ -539,6 +539,9 @@ async function autoSeedIfEmpty() {
 async function startServer() {
   await connectDB();
   await autoSeedIfEmpty();
+  if (env.NODE_ENV === 'production') {
+    require('./services/mailSummaryService').startMailSummaryScheduler();
+  }
   const server = app.listen(env.PORT, () => {
     console.log(`✨ NOXIRA Certificate Engine running on port ${env.PORT} in ${env.NODE_ENV} mode`);
     console.log(`🔗 Public Verification Base: ${env.VERIFY_BASE_URL}`);
