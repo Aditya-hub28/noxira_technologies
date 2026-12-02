@@ -12,6 +12,14 @@ const config = {
   STORAGE_DIR: path.resolve(__dirname, '../../storage/certificates'),
   PRIVATE_ASSETS_DIR: path.resolve(__dirname, '../assets/private'),
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  // PDF storage backend for offer letters and certificates: 'local' (disk) or 'r2' (Cloudflare R2)
+  STORAGE_BACKEND: (process.env.STORAGE_BACKEND || 'local').trim().toLowerCase(),
+  R2: {
+    ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '',
+    ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || '',
+    SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || '',
+    BUCKET: process.env.R2_BUCKET || ''
+  },
   SMTP: {
     HOST: process.env.SMTP_HOST || 'smtp.ethereal.email',
     PORT: parseInt(process.env.SMTP_PORT || '587', 10),
@@ -45,6 +53,16 @@ function validateEnv(conf = config) {
     }
     if (!conf.SMTP || !conf.SMTP.FROM || conf.SMTP.FROM.trim() === '') {
       errors.push('SMTP_FROM environment variable is required in production.');
+    }
+
+    if (conf.STORAGE_BACKEND && !['local', 'r2'].includes(conf.STORAGE_BACKEND)) {
+      errors.push("STORAGE_BACKEND must be 'local' or 'r2'.");
+    }
+    if (conf.STORAGE_BACKEND === 'r2') {
+      const r2 = conf.R2 || {};
+      if (!r2.ACCOUNT_ID || !r2.ACCESS_KEY_ID || !r2.SECRET_ACCESS_KEY || !r2.BUCKET) {
+        errors.push('R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET are required when STORAGE_BACKEND=r2.');
+      }
     }
 
     if (errors.length > 0) {

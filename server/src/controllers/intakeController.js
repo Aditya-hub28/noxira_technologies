@@ -631,6 +631,20 @@ exports.downloadOfferLetterPdf = async (req, res, next) => {
     // counted request. This keeps the rate limiter's protection intact (a
     // caller cannot bypass it by adding a Range header) while pdf.js simply
     // downloads the whole letter once instead of streaming byte ranges.
-    return res.download(offer.pdfPath, `NOXIRA-Offer-Letter-${application.applicationId}.pdf`, { acceptRanges: false });
+    const storage = require('../services/storageService');
+    const downloadName = `NOXIRA-Offer-Letter-${application.applicationId}.pdf`;
+    if (storage.isRemoteRef(offer.pdfPath)) {
+      if (!(await storage.storedFileExists(offer.pdfPath))) {
+        return res.status(404).json({ success: false, message: GENERIC_OFFER_404 });
+      }
+      const body = await storage.readStoredFile(offer.pdfPath);
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${downloadName}"`,
+        'Content-Length': body.length
+      });
+      return res.end(body);
+    }
+    return res.download(offer.pdfPath, downloadName, { acceptRanges: false });
   } catch (error) { next(error); }
 };

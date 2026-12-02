@@ -1,6 +1,6 @@
 const Certificate = require('../models/Certificate');
 const DeliveryJob = require('../models/DeliveryJob');
-const { getCertificateReadStream } = require('../services/storageService');
+const { openStoredReadStream } = require('../services/storageService');
 
 /**
  * Shared public lookup: by 128-bit public token OR human-readable certificate number.
@@ -107,7 +107,12 @@ exports.streamPublicCertificatePdf = async (req, res, next) => {
     res.setHeader('Content-Disposition', `inline; filename="${safeFilename}"`);
     res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
 
-    const stream = getCertificateReadStream(diskPath);
+    let stream;
+    try {
+      stream = await openStoredReadStream(diskPath);
+    } catch (e) {
+      return res.status(404).json({ success: false, message: 'Issued file is not available on this server' });
+    }
     stream.on('error', () => {
       if (!res.headersSent) {
         res.status(404).json({ success: false, message: 'Issued file is not available on this server' });
@@ -167,7 +172,7 @@ exports.downloadCertificate = async (req, res, next) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
 
-    const stream = getCertificateReadStream(diskPath);
+    const stream = await openStoredReadStream(diskPath);
     stream.pipe(res);
   } catch (error) {
     next(error);
