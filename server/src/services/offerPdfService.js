@@ -68,7 +68,7 @@ const DEFAULT_SAMPLE_FIELDS = [
   },
   {
     id: 'applicationId',
-    label: 'Application ID',
+    label: 'Student ID',
     page: 1,
     x: 350,
     y: 140,

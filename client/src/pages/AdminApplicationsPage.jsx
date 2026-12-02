@@ -608,7 +608,7 @@ export default function AdminApplicationsPage() {
                       )}
                     </button>
                   </th>
-                  <th className="p-3">Application ID</th>
+                  <th className="p-3">Student ID</th>
                   <th className="p-3">Candidate</th>
                   <th className="p-3">Programme</th>
                   <th className="p-3">Batch</th>
@@ -1470,10 +1470,10 @@ export default function AdminApplicationsPage() {
               </button>
             </div>
 
-            {/* Recipient, Programme, and Application ID details */}
+            {/* Recipient, Programme, and Student ID details */}
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5 text-xs">
               <div className="flex justify-between items-center gap-3">
-                <span className="text-slate-500 shrink-0">Application ID:</span>
+                <span className="text-slate-500 shrink-0">Student ID:</span>
                 <span className="font-mono font-bold text-slate-900">{retryConfirmModal.app?.applicationId}</span>
               </div>
               <div className="flex justify-between items-center gap-3">
