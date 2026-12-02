@@ -151,16 +151,16 @@ export function mountShell() {
   }
 
   const tl = gsap.timeline({ paused: true, onUpdate: draw });
-  tl.to(S, { p: 1, duration: 2.6, ease: 'power2.inOut' }, 0)
-    .to(S, { num: 0, duration: 0.35, ease: 'power1.out' }, 2.6)
-    .to(S, { m: 1, duration: 1.15, ease: 'power3.inOut' }, 2.8)
-    .to(S, { e: 1, duration: 1.3, ease: 'power4.out' }, 3.1)
-    .to(S, { m2: 1, duration: 1.3, ease: 'power3.inOut' }, 4.7)
-    .to(S, { pr: 1, duration: 2.4, ease: 'power3.out' }, 5.0);
+  tl.to(S, { p: 1, duration: 1.3, ease: 'power2.inOut' }, 0)
+    .to(S, { num: 0, duration: 0.175, ease: 'power1.out' }, 1.3)
+    .to(S, { m: 1, duration: 0.575, ease: 'power3.inOut' }, 1.4)
+    .to(S, { e: 1, duration: 0.65, ease: 'power4.out' }, 1.55)
+    .to(S, { m2: 1, duration: 0.65, ease: 'power3.inOut' }, 2.35)
+    .to(S, { pr: 1, duration: 1.2, ease: 'power3.out' }, 2.5);
 
   const ord = [...Array(N_ST).keys()];
   for (let i = 0; i < N_ST; i++) {
-    tl.to(S.st, { [i]: 1, duration: 1.7, ease: 'power2.inOut' }, 4.95 + ord[i] * 0.05);
+    tl.to(S.st, { [i]: 1, duration: 0.85, ease: 'power2.inOut' }, 2.475 + ord[i] * 0.025);
   }
 
   function lens() {
@@ -183,12 +183,12 @@ export function mountShell() {
   lens();
   window.addEventListener('resize', lens);
 
-  tl.call(() => window.dispatchEvent(new Event('noxira:prepare')), null, 4.05);
-  tl.call(() => window.dispatchEvent(new Event('noxira:mount')), null, 5.3);
+  tl.call(() => window.dispatchEvent(new Event('noxira:prepare')), null, 2.025);
+  tl.call(() => window.dispatchEvent(new Event('noxira:mount')), null, 2.65);
   tl.call(() => {
     window.dispatchEvent(new Event('noxira:ready'));
-  }, null, 6.3);
-  tl.to({}, { duration: 0.01 }, 6.4);
+  }, null, 3.15);
+  tl.to({}, { duration: 0.01 }, 3.2);
 
   function play() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
