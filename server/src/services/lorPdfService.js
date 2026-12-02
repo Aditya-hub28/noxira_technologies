@@ -1,5 +1,6 @@
 const { PDFDocument } = require('pdf-lib');
 const offerPdfService = require('./offerPdfService');
+const lorLetterService = require('./lorLetterService');
 
 // Fields the admin can place on an LOR template. Ids match what the renderer
 // resolves (see resolveValue in offerPdfService); certificateNumber and
@@ -13,7 +14,9 @@ const LOR_FIELD_CATALOG = [
   { id: 'endDate', label: 'End Date' },
   { id: 'durationWeeks', label: 'Duration (Weeks)' },
   { id: 'studentEmail', label: 'Student Email' },
-  { id: 'batchId', label: 'Batch' }
+  { id: 'batchId', label: 'Batch' },
+  { id: 'applicationId', label: 'Student ID' },
+  { id: 'gender', label: 'Gender' }
 ];
 
 // Starting positions for A4 landscape (841.89 x 595.28 pt). The admin drags them
@@ -77,8 +80,8 @@ async function renderLorPdf(template, data, options = {}) {
   return offerPdfService.renderOfferPdf(template, data, options);
 }
 
-/** Builds the per-student data object from a Certificate + Participant. */
-function buildLorData(cert, participant) {
+/** Builds the per-student data object from a Certificate + Participant (+ optional Application). */
+function buildLorData(cert, participant, application) {
   const snap = (cert && cert.renderedSnapshot) || {};
   return {
     studentName: snap.recipientName || (participant && participant.fullName) || '',
@@ -86,6 +89,8 @@ function buildLorData(cert, participant) {
     programTitle: snap.programTitle || (cert && cert.programTitle) || '',
     batchId: (cert && cert.batchId) || '',
     certificateNumber: (cert && cert.certificateNumber) || '',
+    applicationId: (application && application.applicationId) || '',
+    gender: (participant && participant.gender) || '',
     startDate: snap.startDate,
     endDate: snap.endDate,
     issueDate: snap.issueDate || new Date(),
@@ -95,7 +100,25 @@ function buildLorData(cert, participant) {
   };
 }
 
+/**
+ * Renders the LOR for a certificate. Uses the active studio template when one
+ * exists, otherwise the built-in NOXIRA letter. Throws on failure so the
+ * caller can fail the job visibly.
+ */
+async function renderLorForCertificate(cert, participant) {
+  const Application = require('../models/Application');
+  const LorTemplate = require('../models/LorTemplate');
+  const application = participant && cert
+    ? await Application.findOne({ participantId: participant._id, programCode: cert.programCode }).lean()
+    : null;
+  const data = buildLorData(cert, participant, application);
+  const activeLor = await LorTemplate.findOne({ isActive: true, isSample: false });
+  if (activeLor) return renderLorPdf(activeLor, data);
+  return lorLetterService.renderStandardLor(data);
+}
+
 module.exports = {
+  renderLorForCertificate,
   LOR_FIELD_CATALOG,
   DEFAULT_LOR_FIELDS,
   normalizeLorTemplateUpload,

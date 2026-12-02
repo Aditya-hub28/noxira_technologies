@@ -148,7 +148,7 @@ function wrapEmailHtml(bodyHtml, subtitle) {
         ${bodyHtml}
       </div>
       <div class="nx-footer nx-muted" style="padding: 14px 24px; background-color: #f8fafc; text-align: center; font-size: 12px; color: #64748b;">
-        NOXIRA TECHNOLOGIES &middot; Palghar, Maharashtra, India<br />
+        NOXIRA TECHNOLOGIES &middot; Mumbai, Maharashtra, India<br />
         Questions? <a class="nx-link" href="mailto:internship@getnoxira.tech" style="color: #0369a1;">internship@getnoxira.tech</a>
       </div>
     </div>
