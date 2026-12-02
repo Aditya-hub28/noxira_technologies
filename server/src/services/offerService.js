@@ -449,7 +449,7 @@ async function processOfferDeliveryJob(jobId) {
         <p>Your application has been approved. ${attachNoticeHtml}</p>
         ${infoCards([
           ['Candidate', offerLetter.recipientSnapshot?.fullName || 'Candidate'],
-          ['Application ID', application.applicationId],
+          ['Student ID', application.applicationId],
           ['Programme', application.programTitle || application.programCode],
           ['Issue date', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })],
           ['Duration', durationLabel],
@@ -466,7 +466,7 @@ async function processOfferDeliveryJob(jobId) {
           `Start early and keep a steady pace through all ${weeks || 4} weeks.`,
           'Ask questions in the WhatsApp group when you are stuck.',
           'Submit original work and meet the submission deadlines.',
-          'Keep your Application ID handy; you will need it for any query.'
+          'Keep your Student ID handy; you will need it for any query.'
         ])}
         <p class="nx-muted" style="font-size: 13px; color: #64748b; margin-top: 20px;">This secure download link is valid for 72 hours. For help, write to <a class="nx-link" href="mailto:internship@getnoxira.tech" style="color: #0369a1;">internship@getnoxira.tech</a>.</p>
         ${signature()}

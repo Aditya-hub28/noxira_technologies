@@ -5,7 +5,7 @@
     "fontColor": "#23233a",
     "alignment": "left",
     "id": "applicationId",
-    "label": "Ref (Application ID)",
+    "label": "Ref (Student ID)",
     "x": 84,
     "y": 137.8,
     "maxWidth": 150,

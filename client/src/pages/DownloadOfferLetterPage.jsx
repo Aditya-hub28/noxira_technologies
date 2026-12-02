@@ -279,7 +279,7 @@ export default function DownloadOfferLetterPage() {
       <canvas ref={fxRef} className="vfy-fx" />
       <div ref={headRef} className="vfy-head">
         <h1>Download Offer Letter</h1>
-        <p>Enter the email address and application ID from your selection email to view and download your official NOXIRA offer letter.</p>
+        <p>Enter the email address and student ID from your selection email to view and download your official NOXIRA offer letter.</p>
       </div>
 
       <div
@@ -316,8 +316,8 @@ export default function DownloadOfferLetterPage() {
                   type="text"
                   value={appId}
                   onChange={(e) => setAppId(e.target.value)}
-                  placeholder="Application ID (e.g. NOX-2026-FSD-1001)"
-                  aria-label="Application ID"
+                  placeholder="Student ID (e.g. NOX-2026-FSD-1001)"
+                  aria-label="Student ID"
                   autoCapitalize="characters"
                 />
               </div>
@@ -410,7 +410,7 @@ export default function DownloadOfferLetterPage() {
       </div>
 
       <div className="vfy-notice">
-        Offer letters are issued only to selected candidates after review. Lookup requires the exact email address and application ID from your selection email.
+        Offer letters are issued only to selected candidates after review. Lookup requires the exact email address and student ID from your selection email.
       </div>
       <p className="vfy-help">Need help? Email <a className="eg-link" href={`mailto:${INTERNSHIP_EMAIL}`}>{INTERNSHIP_EMAIL}</a></p>
     </div>
