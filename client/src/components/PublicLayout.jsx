@@ -10,6 +10,7 @@ import MobileMenu from './MobileMenu';
 import '../theme.css';
 import '../base.css';
 import '../nx.css';
+import '../pages-wide.css';
 
 export default function PublicLayout({ admin, onLogout, onOpenAdminLogin }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

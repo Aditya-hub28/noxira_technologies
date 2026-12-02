@@ -1,0 +1,176 @@
+/* Site-wide page treatment (public pages other than the homepage).
+   Same recipe as home-sections.css: content spans the screen with a small
+   side gutter instead of the narrow shared .wrap cap, multi-section pages get
+   a divider line with breathing room between sections, cards and panels get
+   slightly larger, and text runs ~10-15% larger than the old scale on
+   desktop. Mobile (<1024px) is unchanged everywhere. */
+
+/* ---------- Shared wide gutter (desktop) ---------- */
+@media (min-width: 1024px) {
+  .rv-page .wrap,
+  .pkg .wrap {
+    max-width: none;
+    padding-left: clamp(24px, 3.5vw, 72px);
+    padding-right: clamp(24px, 3.5vw, 72px);
+  }
+}
+
+/* ---------- Section dividers (match the homepage rhythm) ---------- */
+.rv-page > section + section,
+.pkg > section + section {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+html[data-theme="light"] .rv-page > section + section,
+html[data-theme="light"] .pkg > section + section {
+  border-top-color: rgba(13, 20, 32, 0.16);
+}
+.rv-page > section + section {
+  margin-top: clamp(28px, 5vh, 56px);
+  padding-top: clamp(36px, 6vh, 64px);
+}
+.pkg > section + section {
+  margin-top: 8px;
+}
+
+/* ---------- Reviews page (.rv-page) ---------- */
+@media (min-width: 1024px) {
+  .rv-page .kick { font-size: 13px; }
+  .rv-page .rv-head h1 { font-size: clamp(29px, 4.8vw, 58px); }
+  .rv-page .rv-head .lede { font-size: clamp(16px, 1.25vw, 20px); }
+  .rv-page .rv-demo { font-size: 0.82rem; }
+  .rv-page .rv-state { font-size: 1rem; }
+  .rv-page .rv-card { padding: 28px 26px 24px; gap: 16px; }
+  .rv-page .rv-text { font-size: 15.5px; }
+  .rv-page .rv-av { width: 42px; height: 42px; font-size: 14px; }
+  .rv-page .rv-id b { font-size: 15.5px; }
+  .rv-page .rv-id small { font-size: 13px; }
+  .rv-page .rv-form h2 { font-size: 1.38rem; }
+  .rv-page .rv-form > p { font-size: 1rem; }
+  .rv-page .rv-form label { font-size: 0.86rem; }
+  .rv-page .rv-form input,
+  .rv-page .rv-form textarea { font-size: 1rem; }
+  .rv-page .rv-send { font-size: 1rem; }
+  .rv-page .rv-notice { font-size: 0.88rem; }
+  .rv-page .rv-thanks b { font-size: 1.26rem; }
+  .rv-page .rv-thanks p { font-size: 0.94rem; }
+  .rv-page .rv-back { font-size: 0.88rem; }
+}
+@media (min-width: 1600px) {
+  .rv-page .rv-grid { columns: 4; }
+}
+
+/* ---------- Services packages + services legal (.pkg) ---------- */
+@media (min-width: 1024px) {
+  .pkg .kick { font-size: 13px; }
+  .pkg h1 { font-size: clamp(31px, 5.4vw, 64px); }
+  .pkg h2 { font-size: clamp(26px, 4vw, 46px); }
+  .pkg .pkg-lede { font-size: clamp(16px, 1.6vw, 20px); max-width: 64ch; }
+  .pkg .pkg-jump a { font-size: 14.5px; }
+
+  /* bigger package cards */
+  .pkg .pk-grid { gap: 24px; }
+  .pkg .pk { padding: 34px 30px 30px; }
+  .pkg .pk-flag { font-size: 11.5px; }
+  .pkg .pk-cap { font-size: 12px; }
+  .pkg .pk h4 { font-size: 24px; }
+  .pkg .pk-from { font-size: 14px; }
+  .pkg .pk-price { font-size: clamp(37px, 3.7vw, 48px); }
+  .pkg .pk-tag { font-size: 13px; }
+  .pkg .pk-best { font-size: 15.5px; }
+  .pkg .pk li { font-size: 15.5px; }
+  .pkg .pk li svg { width: 17px; height: 17px; }
+  .pkg .pk-nic { font-size: 12px; }
+  .pkg .pk-btn { font-size: 15.5px; }
+  .pkg .pk-terms h5 { font-size: 12px; }
+  .pkg .pk-terms p { font-size: 16.5px; }
+  .pkg .pk-note { font-size: 14.5px; }
+
+  /* custom-requirement section */
+  .pkg .pk-pill { font-size: 14.5px; }
+  .pkg .pk-custom h2 { font-size: clamp(33px, 4.4vw, 57px); }
+  .pkg .pk-custom-text { font-size: 17.5px; max-width: 52ch; }
+  .pkg .pk-wa-btn { font-size: 16.5px; }
+  .pkg .pk-points b { font-size: 16.5px; }
+  .pkg .pk-points span { font-size: 15px; }
+  .pkg .pk-glass h3 { font-size: 26px; }
+  .pkg .pk-glass-sub { font-size: 15.5px; }
+  .pkg .pk-field label { font-size: 15px; }
+  .pkg .pk-field input,
+  .pkg .pk-field textarea { font-size: 16.5px; }
+  .pkg .pk-submit { font-size: 16.5px; }
+  .pkg .pk-form-note { font-size: 14px; }
+
+  /* services legal document */
+  .pkg .pk-legal { max-width: 1100px; }
+  .pkg .pk-back { font-size: 15.5px; }
+  .pkg .pk-updated { font-size: 12px; }
+  .pkg .pk-doc-sec h2 { font-size: clamp(20px, 2.4vw, 24px); }
+  .pkg .pk-doc-sec p,
+  .pkg .pk-doc-sec ul { font-size: 16.5px; }
+  .pkg .pk-doc-more { font-size: 15.5px; }
+}
+
+/* ---------- Policy pages + Contact (.nxdoc) ---------- */
+@media (min-width: 1024px) {
+  .nxdoc { max-width: 64rem; }
+  .nxdoc a.back { font-size: 0.86rem; }
+  .nxdoc .eyebrow { font-size: 0.78rem; }
+  .nxdoc h1 { font-size: clamp(2.1rem, 5.2vw, 2.9rem); }
+  .nxdoc .intro { font-size: 1.05rem; max-width: 52rem; }
+  .nxdoc .sec { padding: 1.6rem 1.75rem; margin-bottom: 1.15rem; }
+  .nxdoc h2 { font-size: 1.16rem; }
+  .nxdoc p,
+  .nxdoc li { font-size: 1rem; }
+  .nxdoc .fee small { font-size: 0.72rem; }
+  .nxdoc .fee .price { font-size: 1.75rem; }
+  .nxdoc .ways svg { width: 1.15rem; height: 1.15rem; }
+  .nxdoc label { font-size: 0.86rem; }
+  .nxdoc input,
+  .nxdoc textarea { font-size: 1rem; }
+  .nxdoc button.send { font-size: 1rem; }
+  .nxdoc .notice { font-size: 0.88rem; }
+  .nxdoc .more { font-size: 0.88rem; }
+  .nxdoc .pending h3 { font-size: 0.77rem; }
+  .nxdoc .pending li { font-size: 0.86rem; }
+  .nxdoc .draft { font-size: 0.77rem; }
+}
+
+/* ---------- Verify certificate + Offer letter (.vfy) ---------- */
+@media (min-width: 1024px) {
+  .vfy-head h1 { font-size: clamp(26px, 4.8vw, 38px); }
+  .vfy-lede { font-size: 15.5px; max-width: 600px; }
+  .vfy-panel { width: min(640px, 94vw); padding: 36px 32px; }
+  .vfy-panel.morphed { width: min(1040px, 96vw); }
+  .vfy-input { font-size: 16px; }
+  .vfy-btn { font-size: 16px; }
+  .vfy-repl { font-size: 14px; }
+  .vfy-busy-text { font-size: 15.5px; }
+  .vfy-result-title { font-size: 22px; }
+  .vfy-result-sub { font-size: 14.5px; }
+  .vfy-vstrip .pill { font-size: 12px; }
+  .vfy-vstrip .who { font-size: 15.5px; }
+  .vfy-vstrip .prog { font-size: 14px; }
+  .vfy-vstrip .cid { font-size: 14.5px; }
+  .vfy-dl { font-size: 16px; }
+  .vfy-fail-strip { font-size: 15px; }
+  .vfy-notice { font-size: 12.5px; max-width: 600px; }
+  .vfy-help { font-size: 0.95rem; }
+}
+
+/* ---------- Apply page (.apply-page) ---------- */
+.apply-page {
+  width: 100%;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+@media (min-width: 640px) {
+  .apply-page { padding-left: 24px; padding-right: 24px; }
+}
+@media (min-width: 1024px) {
+  .apply-page {
+    max-width: none;
+    padding-left: clamp(24px, 3.5vw, 72px);
+    padding-right: clamp(24px, 3.5vw, 72px);
+  }
+}

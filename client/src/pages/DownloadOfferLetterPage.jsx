@@ -200,7 +200,7 @@ export default function DownloadOfferLetterPage() {
     const availH = window.innerHeight - headBottom - 64 - 54 - stripH - 40;
     const cardH = Math.max(220, Math.min(520, availH));
     panel.style.setProperty('--card-ratio', '595/842');
-    panel.style.setProperty('--cardw', `${Math.min(400, Math.round((cardH * 595) / 842))}px`);
+    panel.style.setProperty('--cardw', `${Math.min(460, Math.round((cardH * 595) / 842))}px`);
 
     const w1 = Math.min(920, Math.round(window.innerWidth * 0.96));
     panel.style.transition = 'none';

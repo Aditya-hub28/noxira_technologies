@@ -119,7 +119,7 @@ export default function ReviewsPage() {
   };
 
   return (
-    <div className="rv">
+    <div className="rv rv-page">
       <span className="glow" aria-hidden="true" />
       <section className="rv-head">
         <div className="wrap">

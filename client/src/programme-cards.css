@@ -13,3 +13,10 @@
  .programme-square-meta { font-size: 12px; }
  .programme-square-status { font-size: 11px; }
 }
+@media (min-width: 1024px) {
+ .programme-square-body { padding: 22px 26px; gap: 11px; }
+ .programme-square-title { font-size: 25px; }
+ .programme-square-description { font-size: 15.5px; }
+ .programme-square-meta { font-size: 13.5px; }
+ .programme-square-status { font-size: 12px; }
+}
