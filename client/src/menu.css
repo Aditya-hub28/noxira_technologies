@@ -487,3 +487,9 @@ html[data-theme='light'] .mfoot .ghostb {
   border-color: rgba(0, 0, 0, 0.12);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
+
+/* Open drawer: the fixed wordmark layer (z 3000) sat above the drawer. Put it just above the
+   navbar pill (2700) and under the scrim (2790) and drawer (2800) so it dims with the navbar. */
+html.nx-menu-open .logo-stage {
+  z-index: 2750;
+}

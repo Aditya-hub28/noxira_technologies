@@ -83,6 +83,7 @@ export default function MobileMenu({ open, onClose }) {
     const host = hostRef.current;
     return () => {
       host.remove();
+      document.documentElement.classList.remove('nx-menu-open');
     };
   }, []);
 
@@ -93,6 +94,8 @@ export default function MobileMenu({ open, onClose }) {
     if (!el || !scrim.current) return;
 
     if (open) {
+      // Drop the fixed logo layer under the scrim and drawer, same as the navbar pill.
+      document.documentElement.classList.add('nx-menu-open');
       gsap.set(el, { display: 'flex' });
       gsap.set(scrim.current, { display: 'block' });
       gsap.fromTo(el, { xPercent: 100 }, { xPercent: 0, duration: 0.55, ease: 'power3.out' });
@@ -109,6 +112,7 @@ export default function MobileMenu({ open, onClose }) {
         ease: 'power3.in',
         onComplete: () => {
           gsap.set(el, { display: 'none' });
+          if (!document.getElementById('nav')?.classList.contains('menu-open')) document.documentElement.classList.remove('nx-menu-open');
           setExp(null);
         },
       });
