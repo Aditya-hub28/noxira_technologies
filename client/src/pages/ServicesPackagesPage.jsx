@@ -212,7 +212,6 @@ export default function PackagesPage() {
 
       <section id="website-packages">
         <div className="wrap">
-          <p className="kick">01 - WEBSITES</p>
           <h2>Website packages</h2>
           <div className="pk-grid">{WEB.map((p) => <Card key={p.name} p={p} kind="web" />)}</div>
         </div>
@@ -220,7 +219,6 @@ export default function PackagesPage() {
 
       <section id="app-packages">
         <div className="wrap">
-          <p className="kick">02 - ANDROID APPS</p>
           <h2>Android app packages</h2>
           <div className="pk-grid">{APPS.map((p) => <Card key={p.name} p={p} kind="app" />)}</div>
         </div>

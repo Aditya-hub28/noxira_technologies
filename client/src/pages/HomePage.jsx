@@ -240,7 +240,6 @@ export default function HomePage() {
       {/* 01 - INTERNSHIPS & PROGRAMMES */}
       <section id="internship-start">
         <div className="wrap">
-          <p className="kick rv">01 - INTERNSHIPS</p>
           <h2 className="rv">
             Apply. Get your letter.
             <br />
@@ -299,7 +298,6 @@ export default function HomePage() {
       {/* 02 - JOURNEY (The 8-Step Internship Journey) */}
       <section id="journey">
         <div className="wrap">
-          <p className="kick rv">02 - JOURNEY</p>
           <h2 className="rv">The 8-Step Internship Journey</h2>
           <JourneyBoard steps={JOURNEY_STEPS} />
         </div>
@@ -308,7 +306,6 @@ export default function HomePage() {
       {/* 03 - SERVICES */}
       <section id="services">
         <div className="wrap">
-          <p className="kick rv">03 - SERVICES</p>
           <h2 className="rv">What we build.</h2>
           <ServiceShapes items={SERVICES} />
         </div>
