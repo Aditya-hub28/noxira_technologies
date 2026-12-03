@@ -88,6 +88,13 @@ export const api = {
   retryDelivery: (id) => request(`/distribution/retry/${id}`, { method: 'POST' }),
   reconcileDelivery: (id, payload) => request(`/distribution/jobs/${id}/reconcile`, { method: 'POST', body: JSON.stringify(payload) }),
 
+  // Admin Team (SUPER_ADMIN only)
+  adminListTeam: () => request('/admin/team'),
+  adminCreateTeamMember: (payload) => request('/admin/team', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateTeamMember: (id, payload) => request(`/admin/team/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  adminRemoveTeamMember: (id) => request(`/admin/team/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminChangeOwnCredentials: (payload) => request('/admin/team/me/credentials', { method: 'PATCH', body: JSON.stringify(payload) }),
+
   // Audit
   getAuditLogs: (params = '') => request(`/audit?${params}`),
 

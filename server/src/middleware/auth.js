@@ -33,6 +33,13 @@ async function requireAuth(req, res, next) {
       });
     }
 
+    if (admin.passwordChangedAt && decoded.iat && decoded.iat < Math.floor(admin.passwordChangedAt.getTime() / 1000)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired after a password change. Please sign in again.'
+      });
+    }
+
     req.admin = admin;
     next();
   } catch (error) {

@@ -25,6 +25,7 @@ const adminLorTemplateRoutes = require('./routes/adminLorTemplateRoutes');
 const offerDownloadRoutes = require('./routes/offerDownloadRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const adminSettingsRoutes = require('./routes/adminSettingsRoutes');
+const adminTeamRoutes = require('./routes/adminTeamRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const adminReviewRoutes = require('./routes/adminReviewRoutes');
 
@@ -71,6 +72,7 @@ app.use('/api/v1/admin/lor-templates', adminLorTemplateRoutes);
 app.use('/api/v1/offers', offerDownloadRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/admin/settings', adminSettingsRoutes);
+app.use('/api/v1/admin/team', adminTeamRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/admin/reviews', adminReviewRoutes);
 
