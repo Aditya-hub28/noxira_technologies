@@ -65,7 +65,6 @@ export default function ReviewMarquee() {
   return (
     <section id="reviews" className="rv-marquee-sec">
       <div className="wrap">
-        <p className="kick rv">04 - STUDENT REVIEWS</p>
         <h2 className="rv">What our interns say.</h2>
         {sampleMode && (
           <p className="rv-demo rv">
