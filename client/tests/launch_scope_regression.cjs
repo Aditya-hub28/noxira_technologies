@@ -97,23 +97,22 @@ test('LAUNCH SCOPE: MobileMenu drawer excludes Skill Course, Career Tools, and s
 });
 
 // TEST 5: HomePage excludes career-tools section and maintains sequential section numbering
-test('LAUNCH SCOPE: HomePage excludes career-tools section with clean renumbered headings', () => {
+test('LAUNCH SCOPE: HomePage excludes career-tools section without numbered section labels', () => {
   const homeContent = fs.readFileSync(path.join(clientSrcDir, 'pages/HomePage.jsx'), 'utf8');
 
   assert.strictEqual(homeContent.includes('id="career-tools"'), false, 'HomePage must not contain career-tools section');
   assert.strictEqual(homeContent.includes('Browse Courses'), false, 'HomePage must not contain Browse Courses');
   assert.strictEqual(homeContent.includes('Check ATS Score'), false, 'HomePage must not contain Check ATS Score');
 
-  // Sequential numbering: 01 - INTERNSHIPS, 02 - JOURNEY, 03 - SERVICES.
+  // Numbered section labels (01 - INTERNSHIPS ...) were removed on the owner's instruction (4 Dec 2026).
   // The homepage Contact section was removed on the owner's instruction
   // (22 Nov 2026: "Contact section hi hata de"); the separate Contact
-  // Support page stays. Student Reviews follows as 04.
-  assert.ok(homeContent.includes('01 - INTERNSHIPS'), 'Must have 01 - INTERNSHIPS');
-  assert.ok(homeContent.includes('02 - JOURNEY'), 'Must renumber journey to 02 - JOURNEY');
-  assert.ok(homeContent.includes('03 - SERVICES'), 'Must renumber services to 03 - SERVICES');
+  // Support page stays.
+  const rendered = (src) => src.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+  assert.ok(!/<p className="kick[^"]*">\d\d - /.test(rendered(homeContent)), 'Home must not have numbered section labels');
   assert.strictEqual(homeContent.includes('id="contact"'), false, 'HomePage must not contain a Contact section (removed 22 Nov)');
   const marqueeContent = fs.readFileSync(path.join(clientSrcDir, 'components/ReviewMarquee.jsx'), 'utf8');
-  assert.ok(marqueeContent.includes('04 - STUDENT REVIEWS'), 'Must renumber student reviews to 04 - STUDENT REVIEWS');
+  assert.ok(!/<p className="kick[^"]*">\d\d - /.test(marqueeContent), 'Reviews must not have a numbered section label');
 });
 
 // TEST 6: Heroes excludes deferred words from conveyor wordPool and allRows
