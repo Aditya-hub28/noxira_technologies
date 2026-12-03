@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -31,7 +31,7 @@ export default function JourneyBoard({ steps }) {
   const stageRef = useRef(null);
   const railRef = useRef(null);
   const lastTouch = useRef(0);
-  const ctl = useRef({ go: () => {}, sound: () => {}, pause: () => {} });
+  const ctl = useRef({ go: () => {}, sound: () => {} });
   const [active, setActive] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [soundOk, setSoundOk] = useState(true);
@@ -48,7 +48,9 @@ export default function JourneyBoard({ steps }) {
     });
 
     const setAngle = (d, a) => {
+      if (d.angle === a && d.written) return; // idle drums: skip identical style writes
       d.angle = a;
+      d.written = true;
       d.el.style.transform = `translateZ(${-R}px) rotateX(${a}deg)`;
     };
     // Show a word instantly (reduced motion and pill jumps while off screen).
@@ -189,8 +191,6 @@ export default function JourneyBoard({ steps }) {
     };
 
     let t0 = performance.now(), prev = 0, raf = 0, visible = false;
-    // Hover/focus on the detail panel holds the board so the text can be read.
-    let held = false, heldAt = 0, userPicked = false, holdTimer = 0;
     const soundFrame = (p, ms) => {
       if (!on || !ctx || ctx.state !== 'running' || ms < p || ms - p > 120) return;
       drums.forEach((d, slot) => {
@@ -205,8 +205,8 @@ export default function JourneyBoard({ steps }) {
       });
     };
     const loop = (now) => {
-      raf = requestAnimationFrame(loop);
-      if (!visible || held) return;
+      raf = visible ? requestAnimationFrame(loop) : 0;
+      if (!visible) return;
       if (introOn) {
         const e = now - t0;
         if (e < INTRO) { seekIntro(e); introSound(e); return; }
@@ -222,17 +222,10 @@ export default function JourneyBoard({ steps }) {
     ctl.current.go = (i) => {
       if (reduce) { showWord(i); lastIdx = i; setActive(i); return; }
       introOn = false;
-      userPicked = true; clearTimeout(holdTimer); held = false;
       const start = i === 0 ? T0 + (total - 1) * PER : T0 + (i - 1) * PER;
       t0 = performance.now() - start;
       prev = start;
       seek(start);
-      holdTimer = setTimeout(() => { held = true; heldAt = performance.now(); }, 2400);
-    };
-    ctl.current.pause = (on_) => {
-      if (reduce) return;
-      if (on_) { if (!held) { held = true; heldAt = performance.now(); } }
-      else if (!userPicked && held) { t0 += performance.now() - heldAt; held = false; }
     };
     ctl.current.sound = async () => {
       if (!on) {
@@ -255,9 +248,11 @@ export default function JourneyBoard({ steps }) {
       drums.forEach((d) => { d.prevAngle = undefined; });
       seekIntro(0);
       visible = true;
+      if (!raf) raf = requestAnimationFrame(loop);
     };
     const halt = () => {
       visible = false; introOn = false;
+      cancelAnimationFrame(raf); raf = 0;
       if (reduce) { showWord(0); setActive(0); lastIdx = 0; return; }
       seek(0);
     };
@@ -271,12 +266,11 @@ export default function JourneyBoard({ steps }) {
       onLeave: halt,
       onLeaveBack: halt,
     });
-    if (reduce) { showWord(0); setActive(0); } else { seek(0); raf = requestAnimationFrame(loop); }
+    if (reduce) { showWord(0); setActive(0); } else { seek(0); }
     if (st.isActive) begin();
 
     return () => {
       cancelAnimationFrame(raf);
-      clearTimeout(holdTimer);
       st.kill();
       window.removeEventListener('resize', fit);
       unlockEvents.forEach((e) => window.removeEventListener(e, unlock));
@@ -294,6 +288,8 @@ export default function JourneyBoard({ steps }) {
   }, [active]);
 
   const cur = steps[active] || steps[0];
+  // Built once: the 8x27 face DOM never changes, so step changes must not re-diff it.
+  const drumEls = useMemo(() => {
   const drumEls = [];
   for (let s = 0; s < SLOTS; s++) {
     const faces = [];
@@ -321,6 +317,8 @@ export default function JourneyBoard({ steps }) {
       </div>
     );
   }
+  return drumEls;
+  }, []);
 
   return (
     <div className="jb">
@@ -331,13 +329,7 @@ export default function JourneyBoard({ steps }) {
           <div className="jb-nx"><img src={iconUrl} alt="" /></div>
         </div>
       </div>
-      <div
-        className="jb-main"
-        onMouseEnter={() => ctl.current.pause(true)}
-        onMouseLeave={() => ctl.current.pause(false)}
-        onFocus={() => ctl.current.pause(true)}
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) ctl.current.pause(false); }}
-      >
+      <div className="jb-main">
         <ol
           className="jb-rail"
           ref={railRef}
