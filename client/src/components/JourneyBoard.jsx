@@ -244,6 +244,8 @@ export default function JourneyBoard({ steps }) {
     };
 
     // GSAP ScrollTrigger: run only while the Journey section is on screen.
+    // Starts when the section's top edge reaches the bottom of the viewport and stops when
+    // its bottom edge reaches the top of the viewport.
     // Every entry (scrolling down or back up) restarts from step 1; leaving stops and resets.
     const begin = () => {
       lastIdx = -1;
@@ -259,11 +261,11 @@ export default function JourneyBoard({ steps }) {
       if (reduce) { showWord(0); setActive(0); lastIdx = 0; return; }
       seek(0);
     };
-    const section = stage.parentElement || stage;
+    const section = stage.closest('section') || stage.parentElement || stage;
     const st = ScrollTrigger.create({
       trigger: section,
-      start: 'top 85%',
-      end: 'bottom 15%',
+      start: 'top bottom',
+      end: 'bottom top',
       onEnter: begin,
       onEnterBack: begin,
       onLeave: halt,
