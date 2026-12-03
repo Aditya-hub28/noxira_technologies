@@ -298,7 +298,7 @@ export default function HomePage() {
       {/* 02 - JOURNEY (The 8-Step Internship Journey) */}
       <section id="journey">
         <div className="wrap">
-          <h2 className="rv">The 8-Step Internship Journey</h2>
+          <h2 className="rv">The 8-Step<br /><span className="hl">Internship Journey</span></h2>
           <JourneyBoard steps={JOURNEY_STEPS} />
         </div>
       </section>
