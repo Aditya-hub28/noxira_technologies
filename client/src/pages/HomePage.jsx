@@ -243,7 +243,7 @@ export default function HomePage() {
           <h2 className="rv">
             Apply. Get your letter.
             <br />
-            Finish. Get verified.
+            <span className="hl">Finish. Get verified.</span>
           </h2>
 
           {/* Quick intake action cards */}
@@ -298,7 +298,7 @@ export default function HomePage() {
       {/* 02 - JOURNEY (The 8-Step Internship Journey) */}
       <section id="journey">
         <div className="wrap">
-          <h2 className="rv">The 8-Step Internship Journey</h2>
+          <h2 className="rv">The 8-Step Internship <span className="hl">Journey</span></h2>
           <JourneyBoard steps={JOURNEY_STEPS} />
         </div>
       </section>
@@ -306,7 +306,7 @@ export default function HomePage() {
       {/* 03 - SERVICES */}
       <section id="services">
         <div className="wrap">
-          <h2 className="rv">What we build.</h2>
+          <h2 className="rv">What we <span className="hl">build.</span></h2>
           <ServiceShapes items={SERVICES} />
         </div>
       </section>
