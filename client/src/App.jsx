@@ -45,6 +45,7 @@ import DistributionPage from './pages/DistributionPage';
 import AuditLogsPage from './pages/AuditLogsPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 import AdminReviewsPage from './pages/AdminReviewsPage';
+import AdminTeamPage from './pages/AdminTeamPage';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
 
 function ProgrammeListingRedirect() {
@@ -52,7 +53,7 @@ function ProgrammeListingRedirect() {
   return <Navigate to={{ pathname: '/apply', search: location.search }} replace />;
 }
 
-function AdminConsole({ admin, onLogout }) {
+function AdminConsole({ admin, onLogout, onSelfUpdated }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [adminTab, setAdminTab] = useState('dashboard');
@@ -73,8 +74,9 @@ function AdminConsole({ admin, onLogout }) {
     { id: 'distribution', label: 'Email Distribution', icon: Send },
     { id: 'audit', label: 'Audit Trail', icon: History },
     { id: 'settings', label: 'Settings', icon: SettingsIcon },
-    { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart }
-  ];
+    { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart },
+    { id: 'team', label: 'Team', icon: Users, superOnly: true }
+  ].filter((t) => !t.superOnly || admin.role === 'SUPER_ADMIN');
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
@@ -193,6 +195,9 @@ function AdminConsole({ admin, onLogout }) {
         {adminTab === 'reviews' && (
           <AdminReviewsPage />
         )}
+        {adminTab === 'team' && admin.role === 'SUPER_ADMIN' && (
+          <AdminTeamPage currentAdmin={admin} onSelfUpdated={onSelfUpdated} onLogout={onLogout} />
+        )}
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
@@ -291,7 +296,7 @@ function AppContent() {
               Loading administration portal...
             </div>
           ) : admin ? (
-            <AdminConsole admin={admin} onLogout={handleLogout} />
+            <AdminConsole admin={admin} onLogout={handleLogout} onSelfUpdated={setAdmin} />
           ) : (
             <Navigate to="/admin/login" replace />
           )

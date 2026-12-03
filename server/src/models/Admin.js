@@ -30,6 +30,10 @@ const AdminSchema = new mongoose.Schema({
   },
   lastLoginAt: {
     type: Date
+  },
+  // Sessions issued before this moment are rejected (set when a password changes).
+  passwordChangedAt: {
+    type: Date
   }
 }, {
   timestamps: true
