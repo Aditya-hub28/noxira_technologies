@@ -31,6 +31,9 @@ const adminReviewRoutes = require('./routes/adminReviewRoutes');
 
 const app = express();
 
+// Behind Render's proxy: use the real client address (rate limiting, audit log IPs).
+app.set('trust proxy', 1);
+
 // Security Middlewares
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }
