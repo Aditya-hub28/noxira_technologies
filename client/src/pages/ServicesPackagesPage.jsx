@@ -212,14 +212,14 @@ export default function PackagesPage() {
 
       <section id="website-packages">
         <div className="wrap">
-          <h2>Website <span className="hl">packages</span></h2>
+          <h2>Website packages</h2>
           <div className="pk-grid">{WEB.map((p) => <Card key={p.name} p={p} kind="web" />)}</div>
         </div>
       </section>
 
       <section id="app-packages">
         <div className="wrap">
-          <h2>Android app <span className="hl">packages</span></h2>
+          <h2>Android app packages</h2>
           <div className="pk-grid">{APPS.map((p) => <Card key={p.name} p={p} kind="app" />)}</div>
         </div>
       </section>
