@@ -243,7 +243,7 @@ export default function HomePage() {
           <h2 className="rv">
             Apply. Get your letter.
             <br />
-            Finish. Get verified.
+            <span className="hl">Finish. Get verified.</span>
           </h2>
 
           {/* Quick intake action cards */}
