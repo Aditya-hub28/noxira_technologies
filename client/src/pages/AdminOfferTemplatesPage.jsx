@@ -62,6 +62,39 @@ export default function AdminOfferTemplatesPage() {
   const pageWidth = currentPageDimensions.width || 595.28;
   const pageHeight = currentPageDimensions.height || 841.89;
 
+  // Offer start date (applies to every new offer; end = start + 4 weeks)
+  const [startInfo, setStartInfo] = useState(null);
+  const [startInput, setStartInput] = useState('');
+  const [startSaving, setStartSaving] = useState(false);
+  const [startMessage, setStartMessage] = useState('');
+  const [startError, setStartError] = useState('');
+
+  const applyStartInfo = (res) => {
+    setStartInfo(res);
+    setStartInput(res.startDate);
+  };
+
+  useEffect(() => {
+    api.adminGetOfferStartDate().then(applyStartInfo).catch((err) => setStartError(err.message || 'Could not load the offer start date'));
+  }, []);
+
+  const saveStartDate = async (date) => {
+    setStartSaving(true);
+    setStartError('');
+    setStartMessage('');
+    try {
+      const res = await api.adminUpdateOfferStartDate(date);
+      applyStartInfo(res);
+      setStartMessage(date ? 'Start date saved. New offers will use it.' : 'Reset. New offers use the nearest 1st, 10th or 20th.');
+    } catch (err) {
+      setStartError(err.message || 'Could not save the start date');
+    } finally {
+      setStartSaving(false);
+    }
+  };
+
+  const fmtDay = (iso) => (iso ? new Date(`${iso}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
+
   const fetchTemplates = async () => {
     setLoading(true);
     setError('');
@@ -320,6 +353,58 @@ export default function AdminOfferTemplatesPage() {
         </div>
       </div>
 
+      {/* Offer start date */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm" data-testid="offer-start-date-card">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Offer start date</h2>
+            <p className="text-xs text-slate-500 mt-1">Pick any day, month and year. Every new offer letter starts on this date and ends 4 weeks later.</p>
+            {startInfo && (
+              <p className="text-sm text-slate-800 mt-3">
+                <span className="font-semibold">{fmtDay(startInfo.startDate)}</span>
+                {' '}to{' '}
+                <span className="font-semibold">{fmtDay(startInfo.endDate)}</span>
+                <span className="ml-2 text-xs text-slate-500">({startInfo.source === 'selected' ? 'Selected' : 'Default: nearest 1st, 10th or 20th'})</span>
+              </p>
+            )}
+            {startInfo && startInfo.inPast && (
+              <p className="text-xs text-amber-700 mt-2">This date is in the past. New offers will show a start date that has already passed.</p>
+            )}
+            {startError && <p className="text-xs text-red-600 mt-2">{startError}</p>}
+            {startMessage && <p className="text-xs text-emerald-700 mt-2">{startMessage}</p>}
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-xs font-medium text-slate-600">
+              Start date
+              <input
+                type="date"
+                value={startInput}
+                min="2020-01-01"
+                max="2100-12-31"
+                onChange={(e) => setStartInput(e.target.value)}
+                className="mt-1 block border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={startSaving || !startInput}
+              onClick={() => saveStartDate(startInput)}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {startSaving ? 'Saving...' : 'Save date'}
+            </button>
+            <button
+              type="button"
+              disabled={startSaving || !startInfo || startInfo.source !== 'selected'}
+              onClick={() => saveStartDate(null)}
+              className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold disabled:opacity-50"
+            >
+              Reset to default
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Main Studio Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Template List & Upload */}
@@ -334,7 +419,7 @@ export default function AdminOfferTemplatesPage() {
               Upload an official offer letter PDF (1–5 pages, up to 10 MB). The engine preserves its background graphics. The approved signed NOXIRA PDF is recognized automatically and loads all 7 tested field positions; other PDFs start with generic positions. Uploads stay in private server storage, not public source.
             </p>
             <p className="text-xs text-slate-500 leading-relaxed">
-              After uploading, check Preview and activate the draft explicitly. Nothing is emailed by uploading or previewing. For the approved design, set the programme Start Date and keep its duration at 4 weeks.
+              After uploading, check Preview and activate the draft explicitly. Nothing is emailed by uploading or previewing. For the approved design, pick the offer start date above and keep the programme duration at 4 weeks.
             </p>
 
             <form onSubmit={handleUpload} className="space-y-3">

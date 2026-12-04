@@ -24,10 +24,7 @@ function validateApprovedOfferProgram(template, program) {
   if (!program || program.durationWeeks !== 4) {
     throw new Error('This signed offer template states 4 Weeks. Set the programme duration to 4 weeks before generating an offer.');
   }
-  // Do not silently use the schema's development default date for this letter.
-  if (!program.startDate || !Number.isFinite(new Date(program.startDate).getTime())) {
-    throw new Error('Set the programme Start Date in Admin > Programmes before generating this offer.');
-  }
+  // The start date comes from the Offer Studio picker (see offerStartDate.js), not the programme row.
 }
 
 module.exports = { APPROVED_OFFER_SHA256, APPROVED_OFFER_NAME, identifyApprovedOffer, isApprovedOfferTemplate, validateApprovedOfferProgram };

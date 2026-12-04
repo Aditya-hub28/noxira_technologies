@@ -36,7 +36,7 @@ const { renderOfferPdf } = require('../src/services/offerPdfService');
     assert.deepStrictEqual(fields.map(f=>f.id),['applicationId','issueDate','studentName','email','phone','programTitle','startDate']);
     assert.strictEqual(config.identifyApprovedOffer(Buffer.from('unknown')).approved,false);
     assert.throws(()=>config.validateApprovedOfferProgram({pdfSha256:config.APPROVED_OFFER_SHA256},{durationWeeks:12,startDate:new Date()}),/4 weeks/);
-    assert.throws(()=>config.validateApprovedOfferProgram({pdfSha256:config.APPROVED_OFFER_SHA256},{durationWeeks:4}),/Start Date/);
+    assert.doesNotThrow(()=>config.validateApprovedOfferProgram({pdfSha256:config.APPROVED_OFFER_SHA256},{durationWeeks:4}));
     console.log('PASS: seven mappings, unknown-asset handling, duration and start-date guards');
 
     const privatePdf=process.env.NOXIRA_APPROVED_OFFER_PDF;
