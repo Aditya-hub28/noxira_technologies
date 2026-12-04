@@ -132,6 +132,7 @@ export const api = {
   adminGetLorTemplates: () => request('/admin/lor-templates'),
   adminGetLorTemplateDetail: (id) => request(`/admin/lor-templates/${encodeURIComponent(id)}`),
   adminGetLorTemplatePdf: (id) => fetch(`${BASE_URL}/admin/lor-templates/${encodeURIComponent(id)}/pdf`, { credentials: 'include' }),
+  adminPreviewBuiltinLor: () => fetch(`${BASE_URL}/admin/lor-templates/builtin/preview`, { credentials: 'include' }),
   adminUploadLorTemplate: (formData) => request('/admin/lor-templates/upload', { method: 'POST', body: formData }),
   adminUpdateLorTemplate: (id, payload) => request(`/admin/lor-templates/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }),
   adminPreviewLorTemplate: (id, payload) => fetch(`${BASE_URL}/admin/lor-templates/${encodeURIComponent(id)}/preview`, {

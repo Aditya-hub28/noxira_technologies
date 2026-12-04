@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import approvedDesign from '../assets/certificate-approved-design.jpg';
 import { Download, Sliders, Upload, Sparkles, QrCode, Check, Layers } from 'lucide-react';
 
 export default function TemplatePreviewPage() {
@@ -97,7 +98,7 @@ export default function TemplatePreviewPage() {
       await api.resetTemplateBorder();
       setUseCustomBg(false);
       setBgPreviewUrl(null);
-      setMessage('Reset to official NOXIRA luxury vector border template.');
+      setMessage('Back to the approved NOXIRA certificate design.');
     } catch (err) {
       alert('Reset failed: ' + err.message);
     }
@@ -196,7 +197,7 @@ export default function TemplatePreviewPage() {
                   onClick={handleResetToVector}
                   className="text-[10px] text-rose-600 hover:underline font-semibold"
                 >
-                  Reset to Vector Border
+                  Use approved design
                 </button>
               )}
             </h3>
@@ -212,7 +213,7 @@ export default function TemplatePreviewPage() {
                 }`}
               >
                 <Sparkles className="w-4 h-4 text-amber-600" />
-                <span>NOXIRA Luxury Vector</span>
+                <span>NOXIRA Certificate (approved)</span>
               </button>
 
               <label
@@ -379,23 +380,18 @@ export default function TemplatePreviewPage() {
               />
             )}
 
-            {/* Fallback Vector Luxury Border */}
+            {/* Approved NOXIRA certificate design (what students receive when no custom background is on) */}
             {!useCustomBg && (
-              <>
-                <div className="absolute inset-2 border-2 border-slate-900 pointer-events-none"></div>
-                <div className="absolute inset-3 border border-amber-500 pointer-events-none"></div>
-                <div className="text-center pt-5">
-                  <div className="inline-block bg-amber-50 border border-amber-200 px-3 py-0.5 rounded text-[10px] font-bold text-amber-800">
-                    NOXIRA TECHNOLOGIES
-                  </div>
-                  <h2 className="text-base font-serif font-bold text-slate-900 mt-1">
-                    CERTIFICATE OF ACHIEVEMENT
-                  </h2>
-                  <p className="text-[10px] italic text-slate-500 mt-1">This is proudly presented to</p>
-                </div>
-              </>
+              <img
+                src={approvedDesign}
+                alt="Approved NOXIRA certificate design"
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+              />
             )}
 
+            {/* Placement preview only applies to a custom background */}
+            {useCustomBg && (
+              <>
             {/* Dynamic Recipient Name (Positioned via Slider Y) */}
             <div
               style={{
@@ -466,9 +462,13 @@ export default function TemplatePreviewPage() {
               <div className="font-bold text-slate-900">{signatoryName}</div>
               <div className="text-[7px] text-slate-500">{signatoryTitle}</div>
             </div>
+              </>
+            )}
           </div>
           <p className="text-[11px] text-slate-500 mt-3 text-center">
-            Canvas updates live as you drag sliders. Click <strong>"Save As Active Template"</strong> to apply to all future certificate issuances.
+            {useCustomBg
+              ? <>Canvas updates live as you drag sliders. Click <strong>"Save As Active Template"</strong> to apply to all future certificate issuances.</>
+              : <>This is the approved NOXIRA certificate design that every student receives. Name, course, dates, QR and ID are filled in automatically. Use the test PDF button to see a filled sample.</>}
           </p>
         </div>
       </div>

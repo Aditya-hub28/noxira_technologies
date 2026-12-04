@@ -38,6 +38,11 @@ const config = require('../src/config/approvedOfferTemplate');
     assert.strictEqual(second.status, 200); assert.strictEqual(b.created, false);
     assert.strictEqual(await OfferLetterTemplate.countDocuments({ pdfSha256: config.APPROVED_OFFER_SHA256 }), 1, 'no duplicate');
     assert.strictEqual(await OfferLetterTemplate.countDocuments({ isActive: true }), 0, 'nothing active');
+    const lor = await fetch(url.replace('offer-templates/load-approved', 'lor-templates/builtin/preview'), { headers: { authorization: `Bearer ${tok(sup)}` } });
+    assert.strictEqual(lor.status, 200); assert.strictEqual(lor.headers.get('content-type'), 'application/pdf');
+    const lorBuf = Buffer.from(await lor.arrayBuffer());
+    assert.strictEqual(lorBuf.slice(0, 5).toString(), '%PDF-'); assert(lorBuf.length > 20000, 'full built-in letter rendered');
+    assert.strictEqual((await fetch(url.replace('offer-templates/load-approved', 'lor-templates/builtin/preview'))).status, 401);
     console.log('PASS: load approved offer template (Super Admin only, draft, 7 fields, idempotent)');
   } finally {
     if (server) await new Promise((r) => server.close(r));

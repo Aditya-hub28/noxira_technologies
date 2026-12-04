@@ -313,6 +313,35 @@ exports.previewTemplate = async (req, res, next) => {
 };
 
 /**
+ * Preview of the built-in NOXIRA letter (the one sent when no custom template is active), with sample data.
+ */
+exports.previewBuiltin = async (req, res, next) => {
+  try {
+    const lorLetterService = require('../services/lorLetterService');
+    const pdf = await lorLetterService.renderStandardLor({
+      studentName: 'Alex Doe',
+      programTitle: 'Full Stack Web Development',
+      gender: '',
+      applicationId: 'NOX-2026-FSD-0001',
+      certificateNumber: 'NOX-2026-FSD-0001',
+      startDate: new Date('2026-12-10T12:00:00+05:30'),
+      endDate: new Date('2027-01-07T12:00:00+05:30'),
+      issueDate: new Date(),
+      durationWeeks: 4
+    });
+    const buf = Buffer.from(pdf);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline; filename="builtin_lor_preview.pdf"',
+      'Content-Length': buf.length
+    });
+    res.send(buf);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Explicitly activate a template for live issuance.
  * Sample template CANNOT be activated for live issuance.
  */
