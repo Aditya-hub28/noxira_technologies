@@ -20,7 +20,7 @@
           if (/^\/admin(\/|$)/.test(location.pathname)) return;
           var q = new URLSearchParams(location.search);
           var seen = false;
-          try { seen = localStorage.getItem('nx-loader-seen') === '1' || sessionStorage.getItem('nx-loader-seen') === '1'; } catch (e) {}
+          try { seen = sessionStorage.getItem('nx-loader-seen') === '1'; } catch (e) {}
           var snap = q.has('snap') || q.get('replay') === '0';
           var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (((seen && q.get('replay') !== '1') || snap) || reduced) return;
