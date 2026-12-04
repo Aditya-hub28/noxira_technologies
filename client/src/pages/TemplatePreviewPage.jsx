@@ -184,6 +184,13 @@ export default function TemplatePreviewPage() {
                 <span className="text-[11px] opacity-80">{useCustomBg ? 'In use. It replaces the approved design until you switch back.' : 'Not in use. Upload one below to try it.'}</span>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleResetToVector}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
+            >
+              Load approved certificate
+            </button>
           </div>
 
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">

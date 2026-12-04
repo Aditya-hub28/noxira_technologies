@@ -413,10 +413,10 @@ export default function AdminLorTemplatesPage() {
             </p>
             <button
               type="button"
-              onClick={handlePreviewBuiltin}
+              onClick={() => setSelectedTemplate(null)}
               className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
             >
-              Preview built-in letter
+              Load approved LOR
             </button>
           </div>
 
