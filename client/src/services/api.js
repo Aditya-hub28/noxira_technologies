@@ -41,6 +41,8 @@ export const api = {
   adminGetPrograms: () => request('/admin/programs'),
   adminCreateProgram: (payload) => request('/admin/programs', { method: 'POST', body: JSON.stringify(payload) }),
   adminUpdateProgram: (code, payload) => request(`/admin/programs/${encodeURIComponent(code)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  adminSetProgramImage: (code, image) => request(`/admin/programs/${encodeURIComponent(code)}/image`, { method: 'PUT', body: JSON.stringify({ image }) }),
+  adminDeleteProgramImage: (code) => request(`/admin/programs/${encodeURIComponent(code)}/image`, { method: 'DELETE' }),
   
   // CSV Import Wizard
   previewCsv: (formData) => request('/intake/csv-preview', { method: 'POST', body: formData }),
