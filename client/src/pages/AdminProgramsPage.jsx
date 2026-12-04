@@ -51,7 +51,9 @@ function resizeToCardImage(file) {
   });
 }
 
-export default function AdminProgramsPage() {
+export default function AdminProgramsPage({ isSuperAdmin = false }) {
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
   const [programs, setPrograms] = useState([]);
   const CATEGORIES = [...BASE_CATEGORIES, ...[...new Set(programs.map(p => p.category).filter(Boolean))].filter(c => !BASE_CATEGORIES.includes(c)).sort()];
   const [loading, setLoading] = useState(true);
@@ -111,6 +113,21 @@ export default function AdminProgramsPage() {
   useEffect(() => {
     fetchPrograms();
   }, []);
+
+  const handleImportAll = async () => {
+    if (!window.confirm('Import all 31 programmes? Programmes that already exist are skipped and not changed.')) return;
+    setImporting(true);
+    setImportMessage('');
+    try {
+      const r = await api.adminImportCatalogue();
+      setImportMessage(`Done. ${r.created} new programme${r.created === 1 ? '' : 's'} added, ${r.skipped} already existed (not changed).`);
+      await fetchPrograms();
+    } catch (err) {
+      setImportMessage(`Import failed: ${err.message}`);
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const openCreateModal = () => {
     setFormError('');
@@ -240,6 +257,17 @@ export default function AdminProgramsPage() {
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+        {isSuperAdmin && (
+          <button
+            type="button"
+            onClick={handleImportAll}
+            disabled={importing}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-semibold shadow-xs transition disabled:opacity-60"
+          >
+            {importing ? 'Importing...' : 'Import all 31'}
+          </button>
+        )}
         <button
           onClick={openCreateModal}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition"
@@ -247,7 +275,11 @@ export default function AdminProgramsPage() {
           <Plus className="w-4 h-4 text-amber-400" />
           Add New Programme
         </button>
+        </div>
       </div>
+      {importMessage && (
+        <div role="status" className="text-xs text-emerald-800 bg-emerald-50 p-3 rounded-xl border border-emerald-200">{importMessage}</div>
+      )}
 
       {/* Filter and Search Bar */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row gap-3 items-center justify-between">
