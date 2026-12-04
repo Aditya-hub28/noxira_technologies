@@ -46,7 +46,8 @@ export default function SiteShell({ onToggleMobileMenu }) {
     window.noxiraLoader = inst;
 
     const q = new URLSearchParams(window.location.search);
-    const hasSeen = sessionStorage.getItem('nx-loader-seen') === '1';
+    let hasSeen = false;
+    try { hasSeen = localStorage.getItem('nx-loader-seen') === '1' || sessionStorage.getItem('nx-loader-seen') === '1'; } catch (e) { /* ignore */ }
     const isSnap = q.has('snap') || q.get('replay') === '0';
     const forceReplay = q.get('replay') === '1';
 
@@ -54,13 +55,11 @@ export default function SiteShell({ onToggleMobileMenu }) {
       inst.snapToEnd();
       window.__nxCover && window.__nxCover();
     } else {
+      // Once per device: flag is set as soon as the intro starts, so refresh or a closed tab never replays it.
+      try { localStorage.setItem('nx-loader-seen', '1'); } catch (e) { /* ignore */ }
       inst.play();
       // Drop the first-paint cover only after the loader's own first frame has painted.
       requestAnimationFrame(() => requestAnimationFrame(() => window.__nxCover && window.__nxCover()));
-      const onReady = () => {
-        sessionStorage.setItem('nx-loader-seen', '1');
-      };
-      window.addEventListener('noxira:ready', onReady, { once: true });
     }
 
     return () => {
