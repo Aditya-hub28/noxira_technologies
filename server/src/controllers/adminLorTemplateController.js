@@ -183,10 +183,10 @@ exports.updateTemplate = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Template not found' });
     }
 
-    if (template.isSample) {
+    if (template.isSample || template.isBuiltin) {
       return res.status(400).json({
         success: false,
-        message: 'The built-in sample template is read-only and cannot be modified.'
+        message: 'The built-in template is read-only and cannot be modified.'
       });
     }
 
@@ -260,6 +260,73 @@ exports.updateTemplate = async (req, res, next) => {
   }
 };
 
+const APPROVED_LOR_NAME = 'NOXIRA approved LOR (built-in)';
+
+/**
+ * Super Admin: add the approved built-in NOXIRA letter to the template list as an INACTIVE entry.
+ * Activating it makes issuance use the built-in letter (full text) and switches off any custom template.
+ * Safe to call twice (never adds a second copy).
+ */
+exports.loadApprovedTemplate = async (req, res, next) => {
+  try {
+    const existing = await LorTemplate.findOne({ isBuiltin: true });
+    if (existing) {
+      return res.json({
+        success: true,
+        created: false,
+        message: 'The approved LOR is already in the list. Select it, preview and activate.',
+        template: existing
+      });
+    }
+    const path = require('path');
+    const assetPath = path.resolve(__dirname, '../../assets/lor/lor-standard-template.pdf');
+    if (!fs.existsSync(assetPath)) {
+      return res.status(500).json({ success: false, message: 'The approved LOR design file is missing from this deployment.' });
+    }
+    const buffer = fs.readFileSync(assetPath);
+    const validation = await require('../services/offerPdfService').validateUploadedOfferPdf(buffer);
+    const saved = await storageService.saveLorTemplateFile(buffer, `template_v${Date.now()}_approved_lor.pdf`);
+    const savedPath = saved.diskPath || String(saved);
+    const highest = await LorTemplate.findOne().sort({ version: -1 }).select('version').lean();
+    const nextVersion = highest ? highest.version + 1 : 1;
+    const wanted = ['studentName', 'programTitle', 'issueDate'];
+    const fields = lorPdfService.DEFAULT_LOR_FIELDS.filter((f) => wanted.includes(f.id));
+
+    const template = await LorTemplate.create({
+      name: APPROVED_LOR_NAME,
+      version: nextVersion,
+      isSample: false,
+      isBuiltin: true,
+      isActive: false,
+      pdfStoragePath: savedPath,
+      pdfSizeBytes: buffer.length,
+      pdfSha256: saved.sha256Checksum || '',
+      pageCount: validation.pageCount,
+      pageDimensions: validation.pageDimensions,
+      fields,
+      createdBy: req.admin._id
+    });
+
+    await AuditLog.create({
+      actorId: req.admin._id,
+      actorType: 'ADMIN',
+      action: 'TEMPLATE_UPLOADED',
+      targetEntity: 'LOR_TEMPLATE',
+      targetId: template._id,
+      summary: `Loaded the approved built-in LOR as draft v${nextVersion}`
+    });
+
+    res.status(201).json({
+      success: true,
+      created: true,
+      message: 'Approved LOR added to the list as an inactive entry. Preview it, then activate it yourself.',
+      template
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 /**
  * Preview render the template using synthetic test data.
  */
@@ -271,6 +338,7 @@ exports.previewTemplate = async (req, res, next) => {
     if (!template) {
       return res.status(404).json({ success: false, message: 'Template not found' });
     }
+    if (template.isBuiltin) return exports.previewBuiltin(req, res, next);
 
     // Allow overriding fields temporarily for preview
     const customFields = req.body && Array.isArray(req.body.fields) ? req.body.fields : template.fields;

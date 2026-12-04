@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const adminLorTemplateController = require('../controllers/adminLorTemplateController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 
 const pdfUpload = multer({
   storage: multer.memoryStorage(),
@@ -23,6 +23,7 @@ router.get('/', adminLorTemplateController.getTemplates);
 router.get('/builtin/preview', adminLorTemplateController.previewBuiltin);
 router.get('/:id', adminLorTemplateController.getTemplateDetail);
 router.get('/:id/pdf', adminLorTemplateController.getTemplatePdf);
+router.post('/load-approved', requireRole(['SUPER_ADMIN']), adminLorTemplateController.loadApprovedTemplate);
 router.post('/upload', pdfUpload.single('templatePdf'), adminLorTemplateController.uploadTemplate);
 router.put('/:id', adminLorTemplateController.updateTemplate);
 router.post('/:id/preview', adminLorTemplateController.previewTemplate);

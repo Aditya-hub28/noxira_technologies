@@ -87,6 +87,11 @@ const LorTemplateSchema = new mongoose.Schema(
       default: false,
       index: true
     },
+    isBuiltin: {
+      type: Boolean,
+      default: false,
+      index: true
+    },
     isActive: {
       type: Boolean,
       default: false,
