@@ -285,3 +285,8 @@ html[data-theme=light] .svc-card:hover{box-shadow:0 14px 30px #14233c24}
 
 /* Two-tone section headings: second part uses the same cyan as the Internships hero */
 h1 .hl, h2 .hl { color: var(--cy); }
+
+/* Keep the footer at the bottom of the screen on short pages (e.g. /verify on a tall or zoomed-out phone). */
+#smooth-wrapper { flex: 1 1 auto; display: flex; flex-direction: column; }
+#smooth-content { flex: 1 1 auto; display: flex; flex-direction: column; }
+#smooth-content > main { flex: 1 0 auto; }
