@@ -19,6 +19,8 @@ const pdfUpload = multer({
 router.use(requireAuth);
 
 router.get('/', adminOfferTemplateController.getTemplates);
+router.get('/start-date', adminOfferTemplateController.getOfferStartDate);
+router.put('/start-date', adminOfferTemplateController.updateOfferStartDate);
 router.get('/:id', adminOfferTemplateController.getTemplateDetail);
 router.get('/:id/pdf', adminOfferTemplateController.getTemplatePdf);
 router.post('/upload', pdfUpload.single('templatePdf'), adminOfferTemplateController.uploadTemplate);

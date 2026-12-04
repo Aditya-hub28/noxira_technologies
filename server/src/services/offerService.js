@@ -14,6 +14,7 @@ const storageService = require('./storageService');
 const offerPdfService = require('./offerPdfService');
 const nodemailer = require('nodemailer');
 const Setting = require('../models/Setting');
+const { resolveOfferDatesFromSettings } = require('./offerStartDate');
 const { getLogoAttachments, wrapEmailHtml, detailsCard, nextSteps, button, whatsappButton, infoCards, whatsappSection, tipsList, signature } = require('./emailBranding');
 
 let customTransporter = null;
@@ -202,13 +203,15 @@ async function generateOfferForApplication(applicationId, options = {}) {
     phone: participant ? participant.phone || '' : ''
   };
 
+  // Start date is picked once in Offer Studio and overrides any per-programme date; end = start + 4 weeks.
+  const offerDates = await resolveOfferDatesFromSettings();
   const programSnapshot = {
     code: application.programCode,
     title: application.programTitle || (program ? program.title : application.programCode),
     batchId: application.batchId || (program ? program.defaultBatch : ''),
     durationWeeks: program ? program.durationWeeks : undefined,
-    startDate: program ? program.startDate || program.defaultStartDate : undefined,
-    endDate: program ? program.endDate || program.defaultEndDate : undefined,
+    startDate: offerDates.startDate,
+    endDate: offerDates.endDate,
     feeLocked: application.feeLocked
   };
 

@@ -437,3 +437,52 @@ exports.getTemplatePdf = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * Offer start date (Offer Studio picker). GET returns what the next offer will use.
+ * Dates are YYYY-MM-DD calendar dates (IST).
+ */
+const offerStartDate = require('../services/offerStartDate');
+const SettingModel = require('../models/Setting');
+
+async function startDatePayload() {
+  const selected = await offerStartDate.getOfferStartDateSetting();
+  const r = offerStartDate.resolveOfferDates(selected);
+  const today = offerStartDate.isoDateIst(new Date());
+  const start = offerStartDate.isoDateIst(r.startDate);
+  return {
+    success: true,
+    source: r.source,
+    startDate: start,
+    endDate: offerStartDate.isoDateIst(r.endDate),
+    weeks: offerStartDate.WEEKS,
+    defaultStartDate: offerStartDate.isoDateIst(offerStartDate.nextCohortStart()),
+    inPast: start < today
+  };
+}
+
+exports.getOfferStartDate = async (req, res, next) => {
+  try {
+    res.json(await startDatePayload());
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.updateOfferStartDate = async (req, res, next) => {
+  try {
+    const raw = req.body ? req.body.date : undefined;
+    if (raw === null || raw === '') {
+      await SettingModel.findOneAndUpdate({ key: 'site' }, { $unset: { offerStartDate: 1 } }, { upsert: true, setDefaultsOnInsert: true });
+    } else {
+      const d = offerStartDate.parseStartDate(raw);
+      if (!d) {
+        return res.status(400).json({ success: false, message: 'Enter a valid date (day, month and year).' });
+      }
+      await SettingModel.findOneAndUpdate({ key: 'site' }, { $set: { offerStartDate: d } }, { upsert: true, setDefaultsOnInsert: true });
+    }
+    res.json({ ...(await startDatePayload()), message: 'Offer start date saved.' });
+  } catch (error) {
+    next(error);
+  }
+};
