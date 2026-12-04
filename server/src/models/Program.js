@@ -49,7 +49,7 @@ const ProgramSchema = new mongoose.Schema({
   category: {
     type: String,
     trim: true,
-    enum: ['Development', 'Programming', 'AI & Data Science', 'Design', 'Business', 'Engineering']
+    maxlength: 40
   },
   durationWeeks: {
     type: Number

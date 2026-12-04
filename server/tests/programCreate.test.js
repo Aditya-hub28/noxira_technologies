@@ -51,6 +51,14 @@ assert(slugProgramCode('x'.repeat(80)).length <= 40);
     assert.strictEqual(typed.status, 201); assert.strictEqual(typed.data.program.code, 'DEV-01');
     assert.strictEqual((await call('', 'POST', { code: 'DEV-01', title: 'Other' })).status, 409, 'typed code must be unique');
 
+    const newCat = await call('', 'POST', { title: 'Growth Hacking 101', category: '  marketing  ' });
+    assert.strictEqual(newCat.status, 201); assert.strictEqual(newCat.data.program.category, 'marketing');
+    const sameCat = await call('', 'POST', { title: 'SEO Basics', category: 'MARKETING' });
+    assert.strictEqual(sameCat.data.program.category, 'marketing', 'reuses existing spelling');
+    const builtIn = await call('', 'POST', { title: 'Logo Work', category: 'design' });
+    assert.strictEqual(builtIn.data.program.category, 'Design');
+    assert.strictEqual((await call('', 'POST', { title: 'Bad Cat', category: '<b>x</b>' })).status, 400);
+
     // Editing from the simplified form must not wipe hidden fields (syllabus, dates).
     await Program.updateOne({ code: 'AI-ENG' }, { $set: { syllabus: ['M1'], tasks: ['T1'], learningMaterials: ['L1'], startDate: new Date('2026-12-10T12:00:00+05:30') } });
     const e = await call('/AI-ENG', 'PATCH', { title: 'Applied AI Engineering', category: 'AI & Data Science', description: 'x', durationWeeks: 4, feeInr: 149, seats: 40, isActive: true });

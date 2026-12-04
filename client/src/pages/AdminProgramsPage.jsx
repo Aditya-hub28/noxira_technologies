@@ -13,7 +13,7 @@ import {
   X
 } from 'lucide-react';
 
-const CATEGORIES = [
+const BASE_CATEGORIES = [
   'Development',
   'Programming',
   'AI & Data Science',
@@ -53,10 +53,13 @@ function resizeToCardImage(file) {
 
 export default function AdminProgramsPage() {
   const [programs, setPrograms] = useState([]);
+  const CATEGORIES = [...BASE_CATEGORIES, ...[...new Set(programs.map(p => p.category).filter(Boolean))].filter(c => !BASE_CATEGORIES.includes(c)).sort()];
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [otherCategory, setOtherCategory] = useState('');
+  const OTHER = '__OTHER__';
 
   // Modals state
   const [editingProgram, setEditingProgram] = useState(null);
@@ -111,6 +114,7 @@ export default function AdminProgramsPage() {
 
   const openCreateModal = () => {
     setFormError('');
+    setOtherCategory('');
     setNewImage(''); setExistingImage(''); setRemoveImage(false);
     setFormData({
       code: '',
@@ -127,6 +131,7 @@ export default function AdminProgramsPage() {
 
   const openEditModal = (p) => {
     setFormError('');
+    setOtherCategory('');
     setNewImage(''); setRemoveImage(false);
     setExistingImage(p.imageUpdatedAt ? `/api/v1/programs/${encodeURIComponent(p.code)}/image?v=${new Date(p.imageUpdatedAt).getTime()}` : '');
     setEditingProgram(p);
@@ -165,10 +170,16 @@ export default function AdminProgramsPage() {
     setFormError('');
     setFormSubmitting(true);
 
+    if (formData.category === OTHER && otherCategory.trim().length < 2) {
+      setFormError('Type a name for the new category (at least 2 characters).');
+      setFormSubmitting(false);
+      return;
+    }
+
     try {
       const payload = {
         title: formData.title.trim(),
-        category: formData.category,
+        category: formData.category === OTHER ? otherCategory.trim() : formData.category,
         description: formData.description.trim(),
         durationWeeks: 4,
         feeInr: 149,
@@ -439,7 +450,19 @@ export default function AdminProgramsPage() {
                     {CATEGORIES.map(cat => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
+                    <option value={OTHER}>Other (add a new category)</option>
                   </select>
+                  {formData.category === OTHER && (
+                    <input
+                      type="text"
+                      maxLength={40}
+                      autoFocus
+                      placeholder="New category name, e.g. Marketing"
+                      value={otherCategory}
+                      onChange={(e) => setOtherCategory(e.target.value)}
+                      className="w-full mt-2 px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    />
+                  )}
                 </div>
               </div>
 
