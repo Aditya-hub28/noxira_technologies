@@ -59,6 +59,24 @@ assert(slugProgramCode('x'.repeat(80)).length <= 40);
     assert.strictEqual(builtIn.data.program.category, 'Design');
     assert.strictEqual((await call('', 'POST', { title: 'Bad Cat', category: '<b>x</b>' })).status, 400);
 
+    // Import all catalogue programmes: Super Admin only, idempotent, never touches existing codes.
+    const { CATALOGUE_PROGRAMS } = require('../src/config/programsCatalogue');
+    const issuer = await Admin.create({ name: 'I', email: 'i@example.invalid', passwordHash: 'x', role: 'ISSUER', isActive: true });
+    const issuerRes = await fetch(base + '/import-catalogue', { method: 'POST', headers: { authorization: `Bearer ${jwt.sign({ id: issuer.id }, env.JWT_SECRET)}` } });
+    assert.strictEqual(issuerRes.status, 403, 'only Super Admin may import');
+    const mine = await Program.create({ code: CATALOGUE_PROGRAMS[0].code, title: 'My Own Title', category: 'Design', durationWeeks: 4, feeInr: 149, isActive: false });
+    const preExisting = await Program.countDocuments({ code: { $in: CATALOGUE_PROGRAMS.map(c => c.code) } });
+    const imp1 = await call('/import-catalogue', 'POST');
+    assert.strictEqual(imp1.status, 200, JSON.stringify(imp1.data));
+    assert.strictEqual(imp1.data.total, CATALOGUE_PROGRAMS.length); assert.strictEqual(imp1.data.skipped, preExisting);
+    assert.strictEqual(imp1.data.created, CATALOGUE_PROGRAMS.length - preExisting);
+    const keptMine = await Program.findOne({ code: mine.code });
+    assert.strictEqual(keptMine.title, 'My Own Title'); assert.strictEqual(keptMine.isActive, false, 'existing programme untouched');
+    const imp2 = await call('/import-catalogue', 'POST');
+    assert.strictEqual(imp2.data.created, 0); assert.strictEqual(imp2.data.skipped, CATALOGUE_PROGRAMS.length);
+    const sample = await Program.findOne({ code: CATALOGUE_PROGRAMS[1].code });
+    assert.strictEqual(sample.durationWeeks, 4); assert.strictEqual(sample.feeInr, 149); assert.strictEqual(sample.isActive, true);
+
     // Editing from the simplified form must not wipe hidden fields (syllabus, dates).
     await Program.updateOne({ code: 'AI-ENG' }, { $set: { syllabus: ['M1'], tasks: ['T1'], learningMaterials: ['L1'], startDate: new Date('2026-12-10T12:00:00+05:30') } });
     const e = await call('/AI-ENG', 'PATCH', { title: 'Applied AI Engineering', category: 'AI & Data Science', description: 'x', durationWeeks: 4, feeInr: 149, seats: 40, isActive: true });

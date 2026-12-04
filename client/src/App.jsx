@@ -157,7 +157,7 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
           <AdminOfferTemplatesPage />
         )}
         {adminTab === 'programs' && (
-          <AdminProgramsPage />
+          <AdminProgramsPage isSuperAdmin={admin.role === 'SUPER_ADMIN'} />
         )}
         {adminTab === 'participants' && (
           <ParticipantsPage onNavigateToIssuance={() => setAdminTab('issuance')} />

@@ -3,7 +3,7 @@ const router = express.Router();
 const Program = require('../models/Program');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { storeImage, removeStoredImage } = require('../services/programImageStorage');
-const { PROGRAM_CATEGORIES } = require('../config/programsCatalogue');
+const { PROGRAM_CATEGORIES, CATALOGUE_PROGRAMS, seedProgramCatalogue } = require('../config/programsCatalogue');
 
 // All admin program routes require authentication
 router.use(requireAuth);
@@ -477,6 +477,28 @@ async function adminDeleteProgramImage(req, res, next) {
   }
 }
 
+/**
+ * POST /import-catalogue (Super Admin): creates any of the built-in catalogue programmes that do not exist yet.
+ * Existing programmes (by code) are never changed.
+ */
+async function adminImportCatalogue(req, res) {
+  try {
+    const before = new Set((await Program.find({ code: { $in: CATALOGUE_PROGRAMS.map(p => p.code) } }).select('code -_id').lean()).map(p => p.code));
+    await seedProgramCatalogue(Program);
+    const created = CATALOGUE_PROGRAMS.filter(p => !before.has(p.code)).length;
+    res.json({
+      success: true,
+      total: CATALOGUE_PROGRAMS.length,
+      created,
+      skipped: CATALOGUE_PROGRAMS.length - created
+    });
+  } catch (err) {
+    console.error('Import catalogue failed:', err);
+    res.status(500).json({ success: false, message: 'Could not import the programmes. Try again.' });
+  }
+}
+
+router.post('/import-catalogue', requireRole(['SUPER_ADMIN']), adminImportCatalogue);
 router.get('/', adminGetPrograms);
 router.put('/:code/image', requireRole(['SUPER_ADMIN', 'ISSUER']), adminSetProgramImage);
 router.delete('/:code/image', requireRole(['SUPER_ADMIN', 'ISSUER']), adminDeleteProgramImage);
@@ -486,5 +508,6 @@ router.patch('/:code', requireRole(['SUPER_ADMIN', 'ISSUER']), adminUpdateProgra
 module.exports = router;
 module.exports.adminGetPrograms = adminGetPrograms;
 module.exports.adminCreateProgram = adminCreateProgram;
+module.exports.adminImportCatalogue = adminImportCatalogue;
 module.exports.slugProgramCode = slugProgramCode;
 module.exports.adminUpdateProgram = adminUpdateProgram;

@@ -39,6 +39,7 @@ export const api = {
 
   // Admin Programs Management
   adminGetPrograms: () => request('/admin/programs'),
+  adminImportCatalogue: () => request('/admin/programs/import-catalogue', { method: 'POST' }),
   adminCreateProgram: (payload) => request('/admin/programs', { method: 'POST', body: JSON.stringify(payload) }),
   adminUpdateProgram: (code, payload) => request(`/admin/programs/${encodeURIComponent(code)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   adminSetProgramImage: (code, image) => request(`/admin/programs/${encodeURIComponent(code)}/image`, { method: 'PUT', body: JSON.stringify({ image }) }),
