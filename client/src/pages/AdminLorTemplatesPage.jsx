@@ -305,6 +305,37 @@ export default function AdminLorTemplatesPage() {
     }
   };
 
+  const builtinCanvasRef = useRef(null);
+  const [builtinState, setBuiltinState] = useState('idle');
+  const [builtinBlobUrl, setBuiltinBlobUrl] = useState(null);
+  const showBuiltin = !selectedTemplate;
+  useEffect(() => {
+    if (!showBuiltin) return undefined;
+    let cancelled = false;
+    setBuiltinState('loading');
+    (async () => {
+      try {
+        const res = await api.adminPreviewBuiltinLor();
+        if (!res.ok) throw new Error('preview failed');
+        const buf = await res.arrayBuffer();
+        if (cancelled) return;
+        setBuiltinBlobUrl(URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })));
+        const pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = builtinCanvasRef.current;
+        if (cancelled || !canvas) return;
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        if (!cancelled) setBuiltinState('ready');
+      } catch (e) {
+        if (!cancelled) setBuiltinState('error');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [showBuiltin]);
+
   const handlePreviewBuiltin = async () => {
     try {
       const res = await api.adminPreviewBuiltinLor();
@@ -813,8 +844,38 @@ export default function AdminLorTemplatesPage() {
               </div>
             </div>
           ) : (
-            <div className="bg-white p-12 rounded-xl border border-slate-200 text-center text-slate-400 text-xs">
-              Select or upload a template to begin editing.
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    Built-in NOXIRA letter
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active for Issuance</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Sample with placeholder values. Every LOR uses this letter until you activate a custom template.
+                  </p>
+                </div>
+                {builtinBlobUrl && (
+                  <a
+                    href={builtinBlobUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold"
+                  >
+                    Open PDF
+                  </a>
+                )}
+              </div>
+              <div className="bg-slate-100 rounded-xl p-4 flex justify-center">
+                {builtinState === 'error' ? (
+                  <p className="text-xs text-rose-600 py-10">Could not load the letter preview.</p>
+                ) : (
+                  <div className="w-full max-w-xl bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
+                    {builtinState !== 'ready' && <p className="text-xs text-slate-400 p-10 text-center">Loading preview...</p>}
+                    <canvas ref={builtinCanvasRef} className="w-full h-auto block" style={{ display: builtinState === 'ready' ? 'block' : 'none' }} />
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
