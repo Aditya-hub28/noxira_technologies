@@ -17,7 +17,8 @@ if (pdfjsLib.GlobalWorkerOptions) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 }
 
-export default function AdminOfferTemplatesPage() {
+export default function AdminOfferTemplatesPage({ isSuperAdmin = false }) {
+  const [loadingApproved, setLoadingApproved] = useState(false);
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -235,6 +236,22 @@ export default function AdminOfferTemplatesPage() {
     setDraggingIndex(null);
   };
 
+  const handleLoadApproved = async () => {
+    setLoadingApproved(true);
+    setUploadError('');
+    setUploadMessage('');
+    try {
+      const res = await api.adminLoadApprovedOfferTemplate();
+      setUploadMessage(res.message || 'Done.');
+      await fetchTemplates();
+      if (res.template) selectTemplate(res.template);
+    } catch (err) {
+      setUploadError(err.message || 'Could not load the approved template.');
+    } finally {
+      setLoadingApproved(false);
+    }
+  };
+
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!uploadFile) {
@@ -409,6 +426,23 @@ export default function AdminOfferTemplatesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Template List & Upload */}
         <div className="space-y-6 lg:col-span-1">
+          {isSuperAdmin && (
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Approved NOXIRA offer template</h2>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Adds the approved signed 4-week offer letter from the website files as a draft, with all 7 field positions. No file to download or upload. It is not activated until you preview it and activate it yourself.
+              </p>
+              <button
+                type="button"
+                onClick={handleLoadApproved}
+                disabled={loadingApproved}
+                className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-60"
+              >
+                {loadingApproved ? 'Loading...' : 'Load approved offer template'}
+              </button>
+            </div>
+          )}
+
           {/* Upload New Template Card */}
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">

@@ -119,6 +119,73 @@ exports.uploadTemplate = async (req, res, next) => {
 };
 
 /**
+ * Super Admin: add the approved signed offer background from the repo as an INACTIVE draft with its
+ * 7 tested field positions. Nothing is activated. Safe to call twice (never adds a second copy).
+ */
+exports.loadApprovedTemplate = async (req, res, next) => {
+  try {
+    const path = require('path');
+    const assetPath = path.resolve(__dirname, '../assets/2-NOXIRA-approved-offer-background.pdf');
+    if (!fs.existsSync(assetPath)) {
+      return res.status(500).json({ success: false, message: 'The approved offer file is missing from this deployment.' });
+    }
+    const buffer = fs.readFileSync(assetPath);
+    const recognized = identifyApprovedOffer(buffer);
+    if (!recognized.approved) {
+      return res.status(500).json({ success: false, message: 'The bundled offer file does not match the approved version.' });
+    }
+
+    const existing = await OfferLetterTemplate.findOne({ pdfSha256: recognized.sha256 });
+    if (existing) {
+      return res.json({
+        success: true,
+        created: false,
+        message: 'The approved offer template is already in the list. Select it, preview and activate.',
+        template: existing
+      });
+    }
+
+    const validation = await offerPdfService.validateUploadedOfferPdf(buffer);
+    const savedStorage = await storageService.saveOfferTemplateFile(buffer, `template_v${Date.now()}_approved_offer_4w.pdf`);
+    const savedPath = savedStorage.diskPath || String(savedStorage);
+    const highestVer = await OfferLetterTemplate.findOne().sort({ version: -1 }).select('version').lean();
+    const nextVersion = highestVer ? highestVer.version + 1 : 1;
+
+    const template = await OfferLetterTemplate.create({
+      name: APPROVED_OFFER_NAME,
+      version: nextVersion,
+      isSample: false,
+      isActive: false,
+      pdfStoragePath: savedPath,
+      pdfSizeBytes: buffer.length,
+      pdfSha256: recognized.sha256,
+      pageCount: validation.pageCount,
+      pageDimensions: validation.pageDimensions,
+      fields: recognized.fields,
+      createdBy: req.admin._id
+    });
+
+    await AuditLog.create({
+      actorId: req.admin._id,
+      actorType: 'ADMIN',
+      action: 'TEMPLATE_UPLOADED',
+      targetEntity: 'OFFER_TEMPLATE',
+      targetId: template._id,
+      summary: `Loaded the approved offer template from the repo as draft v${nextVersion}`
+    });
+
+    res.status(201).json({
+      success: true,
+      created: true,
+      message: 'Approved offer template added as a draft with all 7 field positions. Preview it, then activate it yourself.',
+      template
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Validates the fields array for offer template layout updates.
  */
 function validateTemplateFields(fields, pageCount, pageDimensions = []) {

@@ -20,6 +20,7 @@ router.use(requireAuth);
 
 router.get('/fields', adminLorTemplateController.getFieldCatalog);
 router.get('/', adminLorTemplateController.getTemplates);
+router.get('/builtin/preview', adminLorTemplateController.previewBuiltin);
 router.get('/:id', adminLorTemplateController.getTemplateDetail);
 router.get('/:id/pdf', adminLorTemplateController.getTemplatePdf);
 router.post('/upload', pdfUpload.single('templatePdf'), adminLorTemplateController.uploadTemplate);

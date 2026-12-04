@@ -305,6 +305,17 @@ export default function AdminLorTemplatesPage() {
     }
   };
 
+  const handlePreviewBuiltin = async () => {
+    try {
+      const res = await api.adminPreviewBuiltinLor();
+      if (!res.ok) throw new Error('Could not build the preview');
+      const blob = await res.blob();
+      window.open(URL.createObjectURL(blob), '_blank');
+    } catch (err) {
+      alert(err.message || 'Failed to preview the built-in letter');
+    }
+  };
+
   const handlePreview = async () => {
     if (!selectedTemplate) return;
     setPreviewing(true);
@@ -362,6 +373,22 @@ export default function AdminLorTemplatesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Template List & Upload */}
         <div className="space-y-6 lg:col-span-1">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold text-slate-900">Built-in NOXIRA letter</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              {templates.some((t) => t.isActive && !t.isSample)
+                ? 'A custom template below is active, so it is used for letters. The built-in letter is the fallback.'
+                : 'No custom template is active, so every letter of recommendation uses the built-in NOXIRA letter. It has the full letter text and fills the name, programme, dates, pronouns and IDs automatically.'}
+            </p>
+            <button
+              type="button"
+              onClick={handlePreviewBuiltin}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
+            >
+              Preview built-in letter
+            </button>
+          </div>
+
           {/* Upload New Template Card */}
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
