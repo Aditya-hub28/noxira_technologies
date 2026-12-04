@@ -284,4 +284,4 @@ html[data-theme=light] .svc-card:hover{box-shadow:0 14px 30px #14233c24}
 }
 
 /* Two-tone section headings: second part uses the same cyan as the Internships hero */
-h2 .hl { color: var(--cy); }
+h1 .hl, h2 .hl { color: var(--cy); }

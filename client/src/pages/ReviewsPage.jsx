@@ -125,7 +125,8 @@ export default function ReviewsPage() {
         <div className="wrap">
           <p className="kick">STUDENT REVIEWS</p>
           <h1>
-            See what our interns have to say about their journey with <span className="ac">NOXIRA</span>.
+            <span className="rv-l">See what our interns have to say</span>
+            <span className="rv-l hl">about their journey with NOXIRA.</span>
           </h1>
           <p className="lede">Your experience matters to us.</p>
           {sampleMode && (
