@@ -9,8 +9,30 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NOXIRA Technologies</title>
+    <style>html.nx-precover{background:#2e3138}#nx-precover{position:fixed;inset:0;z-index:2999;background:#2e3138}</style>
+    <script>
+      // First paint = the intro loader's own colour, so the page never flashes white or shows
+      // the home section before the loader mounts. Same rules SiteShell uses to decide if the loader plays.
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search);
+          var seen = sessionStorage.getItem('nx-loader-seen') === '1';
+          var snap = q.has('snap') || q.get('replay') === '0';
+          var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (((seen && q.get('replay') !== '1') || snap) || reduced) return;
+          document.documentElement.classList.add('nx-precover');
+          window.__nxCover = function () {
+            document.documentElement.classList.remove('nx-precover');
+            var c = document.getElementById('nx-precover');
+            if (c) c.remove();
+          };
+          setTimeout(window.__nxCover, 8000); // safety net, never leave the cover up
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
+    <div id="nx-precover"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

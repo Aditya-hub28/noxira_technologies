@@ -52,8 +52,11 @@ export default function SiteShell({ onToggleMobileMenu }) {
 
     if ((hasSeen && !forceReplay) || isSnap) {
       inst.snapToEnd();
+      window.__nxCover && window.__nxCover();
     } else {
       inst.play();
+      // Drop the first-paint cover only after the loader's own first frame has painted.
+      requestAnimationFrame(() => requestAnimationFrame(() => window.__nxCover && window.__nxCover()));
       const onReady = () => {
         sessionStorage.setItem('nx-loader-seen', '1');
       };

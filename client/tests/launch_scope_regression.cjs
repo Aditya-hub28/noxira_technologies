@@ -156,6 +156,16 @@ test('LAUNCH SCOPE: Archive README.md and extracted snippets exist in hidden-not
   assert.ok(fs.existsSync(path.join(archiveDir, 'server/src/services/studentEmailSnippet.js')), 'studentEmailSnippet must exist');
 });
 
+test('FIRST PAINT: loader-coloured cover in index.html, removed by SiteShell once the loader paints', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const shell = fs.readFileSync(path.join(clientSrcDir, 'components/SiteShell.jsx'), 'utf8');
+  assert.ok(html.includes('id="nx-precover"') && html.includes('#2e3138'), 'index.html must paint the loader colour before React mounts');
+  assert.ok(html.indexOf('nx-precover') < html.indexOf('/src/main.jsx'), 'cover must precede the app script');
+  assert.ok(html.includes("nx-loader-seen") && html.includes("replay"), 'cover must follow the same play/skip rules as SiteShell');
+  assert.ok(html.includes('setTimeout(window.__nxCover'), 'cover needs a safety timeout');
+  assert.ok(shell.includes('window.__nxCover'), 'SiteShell must remove the cover');
+});
+
 console.log('\n------------------------------------------------------');
 console.log(`RESULTS: ${passed} Passed, ${failed} Failed`);
 console.log('------------------------------------------------------\n');
