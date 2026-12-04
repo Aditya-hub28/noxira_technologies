@@ -163,6 +163,7 @@ test('FIRST PAINT: loader-coloured cover in index.html, removed by SiteShell onc
   assert.ok(html.indexOf('nx-precover') < html.indexOf('/src/main.jsx'), 'cover must precede the app script');
   assert.ok(html.includes("nx-loader-seen") && html.includes("replay"), 'cover must follow the same play/skip rules as SiteShell');
   assert.ok(html.includes('setTimeout(window.__nxCover'), 'cover needs a safety timeout');
+  assert.ok(/#nx-precover\{display:none/.test(html) && /html\.nx-precover #nx-precover\{display:block\}/.test(html), 'cover must be hidden unless the script switches it on (returning visitors must never see it)');
   assert.ok(shell.includes('window.__nxCover'), 'SiteShell must remove the cover');
 });
 
