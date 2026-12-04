@@ -63,6 +63,24 @@ async function adminGetPrograms(req, res, next) {
  * Creates a new program.
  * Code is optional: when empty it is generated from the title. Always unique.
  */
+// Built-in categories plus any new one an admin typed. Reuses the existing spelling if it matches ignoring case.
+async function resolveCategory(raw) {
+  const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return { value: undefined };
+  if (clean.length < 2 || clean.length > 40) {
+    return { error: 'Category name must be 2 to 40 characters.' };
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9 &+.\/'-]*$/.test(clean)) {
+    return { error: 'Category name can use letters, numbers, spaces and & + . / - only.' };
+  }
+  const lower = clean.toLowerCase();
+  const builtIn = PROGRAM_CATEGORIES.find(c => c.toLowerCase() === lower);
+  if (builtIn) return { value: builtIn };
+  const existing = await Program.distinct('category');
+  const match = existing.find(c => c && c.toLowerCase() === lower);
+  return { value: match || clean };
+}
+
 async function adminCreateProgram(req, res, next) {
   try {
     const {
@@ -94,6 +112,12 @@ async function adminCreateProgram(req, res, next) {
     let cleanCode;
     if (typeof code === 'string' && code.trim()) {
       cleanCode = code.trim().toUpperCase();
+      if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(cleanCode) || cleanCode.length < 2 || cleanCode.length > 40) {
+        return res.status(400).json({
+          success: false,
+          message: 'Code must be 2 to 40 characters: letters, numbers and single hyphens only (for example DEV-01).'
+        });
+      }
       const existing = await Program.findOne({ code: cleanCode });
       if (existing) {
         return res.status(409).json({
@@ -112,12 +136,11 @@ async function adminCreateProgram(req, res, next) {
     }
 
     // 3. Category Validation
-    if (category && !PROGRAM_CATEGORIES.includes(category)) {
-      return res.status(400).json({
-        success: false,
-        message: `Category must be one of: ${PROGRAM_CATEGORIES.join(', ')}`
-      });
+    const catResult = await resolveCategory(category);
+    if (catResult.error) {
+      return res.status(400).json({ success: false, message: catResult.error });
     }
+    const cleanCategory = catResult.value;
 
     // 4. Numeric Validations (1-Month / Rs. 149 Model strictly enforced)
     if (durationWeeks !== undefined && durationWeeks !== null && durationWeeks !== '') {
@@ -188,7 +211,7 @@ async function adminCreateProgram(req, res, next) {
     const newProgram = new Program({
       code: cleanCode,
       title: title.trim(),
-      category: category ? category.trim() : undefined,
+      category: cleanCategory,
       description: description ? description.trim() : '',
       durationWeeks: 4,
       feeInr: 149,
@@ -258,13 +281,11 @@ async function adminUpdateProgram(req, res, next) {
 
     // 2. Category Validation
     if (category !== undefined) {
-      if (category && !PROGRAM_CATEGORIES.includes(category.trim())) {
-        return res.status(400).json({
-          success: false,
-          message: `Category must be one of: ${PROGRAM_CATEGORIES.join(', ')}`
-        });
+      const catResult = await resolveCategory(category);
+      if (catResult.error) {
+        return res.status(400).json({ success: false, message: catResult.error });
       }
-      program.category = category ? category.trim() : undefined;
+      program.category = catResult.value;
     }
 
     // 3. Description

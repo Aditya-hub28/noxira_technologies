@@ -13,7 +13,7 @@ import {
   X
 } from 'lucide-react';
 
-const CATEGORIES = [
+const BASE_CATEGORIES = [
   'Development',
   'Programming',
   'AI & Data Science',
@@ -53,10 +53,13 @@ function resizeToCardImage(file) {
 
 export default function AdminProgramsPage() {
   const [programs, setPrograms] = useState([]);
+  const CATEGORIES = [...BASE_CATEGORIES, ...[...new Set(programs.map(p => p.category).filter(Boolean))].filter(c => !BASE_CATEGORIES.includes(c)).sort()];
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [otherCategory, setOtherCategory] = useState('');
+  const OTHER = '__OTHER__';
 
   // Modals state
   const [editingProgram, setEditingProgram] = useState(null);
@@ -111,6 +114,7 @@ export default function AdminProgramsPage() {
 
   const openCreateModal = () => {
     setFormError('');
+    setOtherCategory('');
     setNewImage(''); setExistingImage(''); setRemoveImage(false);
     setFormData({
       code: '',
@@ -127,6 +131,7 @@ export default function AdminProgramsPage() {
 
   const openEditModal = (p) => {
     setFormError('');
+    setOtherCategory('');
     setNewImage(''); setRemoveImage(false);
     setExistingImage(p.imageUpdatedAt ? `/api/v1/programs/${encodeURIComponent(p.code)}/image?v=${new Date(p.imageUpdatedAt).getTime()}` : '');
     setEditingProgram(p);
@@ -165,10 +170,16 @@ export default function AdminProgramsPage() {
     setFormError('');
     setFormSubmitting(true);
 
+    if (formData.category === OTHER && otherCategory.trim().length < 2) {
+      setFormError('Type a name for the new category (at least 2 characters).');
+      setFormSubmitting(false);
+      return;
+    }
+
     try {
       const payload = {
         title: formData.title.trim(),
-        category: formData.category,
+        category: formData.category === OTHER ? otherCategory.trim() : formData.category,
         description: formData.description.trim(),
         durationWeeks: 4,
         feeInr: 149,
@@ -177,6 +188,8 @@ export default function AdminProgramsPage() {
       };
 
       if (isCreating) {
+        const typedCode = formData.code.trim().toUpperCase();
+        if (typedCode) payload.code = typedCode;
         const res = await api.adminCreateProgram(payload);
         if (newImage) {
           const img = await api.adminSetProgramImage(res.program.code, newImage);
@@ -405,7 +418,7 @@ export default function AdminProgramsPage() {
                   {isCreating ? 'Create New Programme' : `Edit Programme: ${editingProgram?.code}`}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Title, category, description and seats. The programme code is made from the title.
+                  Title, category, description and seats. Type a programme code, or leave it empty to make one from the title.
                 </p>
               </div>
               <button
@@ -437,8 +450,40 @@ export default function AdminProgramsPage() {
                     {CATEGORIES.map(cat => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
+                    <option value={OTHER}>Other (add a new category)</option>
                   </select>
+                  {formData.category === OTHER && (
+                    <input
+                      type="text"
+                      maxLength={40}
+                      autoFocus
+                      placeholder="New category name, e.g. Marketing"
+                      value={otherCategory}
+                      onChange={(e) => setOtherCategory(e.target.value)}
+                      className="w-full mt-2 px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    />
+                  )}
                 </div>
+              </div>
+
+              <div>
+                <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
+                  Programme Code
+                </label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  disabled={!isCreating}
+                  placeholder="e.g. DEV-01 (optional, made from the title if empty)"
+                  value={isCreating ? formData.code : (editingProgram ? editingProgram.code : '')}
+                  onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs uppercase disabled:bg-slate-100 disabled:text-slate-500"
+                />
+                <span className="text-[10px] text-slate-400">
+                  {isCreating
+                    ? 'Letters, numbers and hyphens, 2 to 40 characters. Must be new. It cannot be changed later.'
+                    : 'Programme codes are permanent and cannot be changed.'}
+                </span>
               </div>
 
               <div>

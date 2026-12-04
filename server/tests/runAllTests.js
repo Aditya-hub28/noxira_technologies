@@ -1373,7 +1373,7 @@ async function runTestSuite() {
     assert.strictEqual(mockDupCode.getStatus(), 409, 'Duplicate code must return 409 Conflict');
 
     // Invalid category
-    const mockInvalidCat = mockReqRes({ body: { code: 'NEW-PRG', title: 'New Track', category: 'InvalidCategory' } });
+    const mockInvalidCat = mockReqRes({ body: { code: 'NEW-PRG', title: 'New Track', category: '<b>bad</b>' } });
     await adminCreateProgram(mockInvalidCat.req, mockInvalidCat.res, mockInvalidCat.next);
     assert.strictEqual(mockInvalidCat.getStatus(), 400, 'Invalid category must return 400');
 
