@@ -51,6 +51,58 @@ assert(slugProgramCode('x'.repeat(80)).length <= 40);
     assert.deepStrictEqual(kept.syllabus, ['M1']); assert.deepStrictEqual(kept.tasks, ['T1']); assert.deepStrictEqual(kept.learningMaterials, ['L1']);
     assert(kept.startDate, 'start date kept'); assert.strictEqual(kept.seats, 40); assert.strictEqual(kept.code, 'AI-ENG');
     console.log('PASS: auto code from title (unique), catalogue codes still work, editing keeps hidden fields');
+
+    // ---- Card images ----
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+    const dataUrl = 'data:image/png;base64,' + png.toString('base64');
+    const pub = `http://127.0.0.1:${server.address().port}/api/v1/programs`;
+    assert.strictEqual((await call('/AI-ENG/image', 'PUT', { image: 'data:image/gif;base64,AAAA' })).status, 400, 'non image type rejected');
+    assert.strictEqual((await call('/AI-ENG/image', 'PUT', { image: 'data:image/png;base64,' + Buffer.from('not an image at all, just text').toString('base64') })).status, 400, 'bad signature rejected');
+    assert.strictEqual((await call('/AI-ENG/image', 'PUT', { image: 'data:image/png;base64,' + Buffer.concat([png, Buffer.alloc(500 * 1024)]).toString('base64') })).status, 413, 'oversize rejected');
+    assert.strictEqual((await call('/NOPE/image', 'PUT', { image: dataUrl })).status, 404);
+
+    // Mongo backend (default)
+    assert.strictEqual((await call('/AI-ENG/image', 'PUT', { image: dataUrl })).status, 200);
+    let feed = await (await fetch(pub)).json();
+    const withImg = feed.programs.find((p) => p.code === 'AI-ENG');
+    assert(withImg.imageUrl && withImg.imageUrl.startsWith('/api/v1/programs/AI-ENG/image?v='), 'feed exposes imageUrl');
+    assert(!('imageUpdatedAt' in withImg) && !('image' in withImg), 'raw fields not exposed');
+    const got = await fetch(pub + '/AI-ENG/image');
+    assert.strictEqual(got.status, 200); assert.strictEqual(got.headers.get('content-type'), 'image/png');
+    assert.deepStrictEqual(Buffer.from(await got.arrayBuffer()), png);
+    const other = feed.programs.find((p) => p.code === 'PRODUCT-MANAGEMENT');
+    assert(!other.imageUrl, 'programmes without an image have no imageUrl (client uses code-based photo)');
+    assert.strictEqual((await fetch(pub + '/PRODUCT-MANAGEMENT/image')).status, 404);
+    const adminList = await call('', 'GET');
+    assert(!JSON.stringify(adminList.data).includes('"data"'), 'admin list never carries image bytes');
+    assert.strictEqual((await call('/AI-ENG/image', 'DELETE')).status, 200);
+    assert.strictEqual((await fetch(pub + '/AI-ENG/image')).status, 404);
+
+    // R2 backend (fake client): stored in the bucket, served through the API, old object removed on replace
+    const r2 = require('../src/services/r2Client');
+    const objects = new Map();
+    r2.setR2ClientForTests({
+      async send(cmd) {
+        const n = cmd.constructor.name; const { Key, Body } = cmd.input;
+        if (n === 'PutObjectCommand') { objects.set(Key, Buffer.from(Body)); return {}; }
+        if (n === 'DeleteObjectCommand') { objects.delete(Key); return {}; }
+        if (n === 'GetObjectCommand') { const b = objects.get(Key); const { Readable } = require('stream'); return { Body: Readable.from([b]), ContentLength: b.length }; }
+        throw new Error('unexpected ' + n);
+      }
+    });
+    env.STORAGE_BACKEND = 'r2';
+    await call('/AI-ENG/image', 'PUT', { image: dataUrl });
+    assert.strictEqual(objects.size, 1); assert([...objects.keys()][0].startsWith('programme-images/AI-ENG-'));
+    const viaR2 = await fetch(pub + '/AI-ENG/image');
+    assert.strictEqual(viaR2.status, 200); assert.deepStrictEqual(Buffer.from(await viaR2.arrayBuffer()), png);
+    await new Promise((r) => setTimeout(r, 5));
+    await call('/AI-ENG/image', 'PUT', { image: dataUrl });
+    assert.strictEqual(objects.size, 1, 'replacing removes the previous R2 object');
+    await call('/AI-ENG/image', 'DELETE');
+    assert.strictEqual(objects.size, 0, 'delete removes the R2 object');
+    assert.strictEqual((await fetch(pub + '/AI-ENG/image')).status, 404);
+    env.STORAGE_BACKEND = 'local';
+    console.log('PASS: card images (validation, Mongo and R2 backends, feed imageUrl, fallback, delete)');
   } finally {
     if (server) await new Promise((r) => server.close(r));
     await mongoose.disconnect(); await mongod.stop();

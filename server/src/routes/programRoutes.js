@@ -1,6 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const Program = require('../models/Program');
+const { readImage } = require('../services/programImageStorage');
+
+// Public shape: an uploaded image becomes `imageUrl`; the raw timestamp is not exposed.
+function withImageUrl(p) {
+  const { imageUpdatedAt, ...rest } = p;
+  if (imageUpdatedAt) {
+    rest.imageUrl = `/api/v1/programs/${encodeURIComponent(p.code)}/image?v=${new Date(imageUpdatedAt).getTime()}`;
+  }
+  return rest;
+}
 
 /**
  * Public Programs Listing
@@ -16,13 +26,13 @@ async function getPublicPrograms(req, res, next) {
       durationWeeks: 4,
       feeInr: 149
     })
-      .select('code title description category durationWeeks feeInr seats syllabus tasks -_id')
+      .select('code title description category durationWeeks feeInr seats syllabus tasks imageUpdatedAt -_id')
       .sort({ category: 1, title: 1 })
       .lean();
 
     res.json({
       success: true,
-      programs
+      programs: programs.map(withImageUrl)
     });
   } catch (error) {
     next(error);
@@ -44,7 +54,7 @@ async function getPublicProgramByCode(req, res, next) {
       durationWeeks: 4,
       feeInr: 149
     })
-      .select('code title description category durationWeeks feeInr seats syllabus tasks -_id')
+      .select('code title description category durationWeeks feeInr seats syllabus tasks imageUpdatedAt -_id')
       .lean();
 
     if (!program) {
@@ -56,7 +66,7 @@ async function getPublicProgramByCode(req, res, next) {
 
     res.json({
       success: true,
-      program
+      program: withImageUrl(program)
     });
   } catch (error) {
     next(error);
@@ -64,6 +74,22 @@ async function getPublicProgramByCode(req, res, next) {
 }
 
 router.get('/', getPublicPrograms);
+router.get('/:code/image', async (req, res, next) => {
+  try {
+    const code = (req.params.code || '').trim().toUpperCase();
+    const program = await Program.findOne({ code, isActive: true, durationWeeks: 4, feeInr: 149 })
+      .select('+image +imageRef +imageContentType')
+      .lean();
+    const img = await readImage(program);
+    if (!img) return res.status(404).end();
+    res.set('Content-Type', img.contentType);
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.send(img.data);
+  } catch (error) {
+    next(error);
+  }
+});
 router.get('/:code', getPublicProgramByCode);
 
 module.exports = router;

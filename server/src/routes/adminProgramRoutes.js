@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Program = require('../models/Program');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { storeImage, removeStoredImage } = require('../services/programImageStorage');
 const { PROGRAM_CATEGORIES } = require('../config/programsCatalogue');
 
 // All admin program routes require authentication
@@ -402,7 +403,62 @@ async function adminUpdateProgram(req, res, next) {
   }
 }
 
+const MAX_IMAGE_BYTES = 400 * 1024;
+function sniffImage(buf) {
+  if (buf.length > 12 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 8 && buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length > 12 && buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/**
+ * PUT /api/v1/admin/programs/:code/image   body: { image: "data:image/...;base64,..." }
+ * DELETE removes it (the card goes back to the code-based photo).
+ */
+async function adminSetProgramImage(req, res, next) {
+  try {
+    const code = (req.params.code || '').trim().toUpperCase();
+    const raw = req.body && req.body.image;
+    const m = typeof raw === 'string' && raw.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/);
+    if (!m) return res.status(400).json({ success: false, message: 'Upload a JPEG, PNG or WebP image.' });
+    const buf = Buffer.from(m[1].replace(/\s/g, ''), 'base64');
+    if (buf.length > MAX_IMAGE_BYTES) {
+      return res.status(413).json({ success: false, message: 'Image is too large (max 400 KB after resizing).' });
+    }
+    const type = sniffImage(buf);
+    if (!type) return res.status(400).json({ success: false, message: 'That file is not a valid JPEG, PNG or WebP image.' });
+    const current = await Program.findOne({ code }).select('+imageRef').lean();
+    if (!current) return res.status(404).json({ success: false, message: `Program with code "${code}" not found.` });
+    let update;
+    try {
+      update = await storeImage(code, buf, type, current.imageRef);
+    } catch (storageErr) {
+      console.error('Programme image storage failed:', storageErr && storageErr.message);
+      return res.status(502).json({ success: false, message: 'Could not save the image to storage. Try again in a minute.' });
+    }
+    const program = await Program.findOneAndUpdate({ code }, update, { new: true }).lean();
+    res.json({ success: true, message: 'Image saved.', imageUpdatedAt: program.imageUpdatedAt });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function adminDeleteProgramImage(req, res, next) {
+  try {
+    const code = (req.params.code || '').trim().toUpperCase();
+    const current = await Program.findOne({ code }).select('+imageRef').lean();
+    if (!current) return res.status(404).json({ success: false, message: `Program with code "${code}" not found.` });
+    await removeStoredImage(current.imageRef);
+    await Program.updateOne({ code }, { $unset: { image: 1, imageRef: 1, imageContentType: 1, imageUpdatedAt: 1 } });
+    res.json({ success: true, message: 'Image removed.' });
+  } catch (error) {
+    next(error);
+  }
+}
+
 router.get('/', adminGetPrograms);
+router.put('/:code/image', requireRole(['SUPER_ADMIN', 'ISSUER']), adminSetProgramImage);
+router.delete('/:code/image', requireRole(['SUPER_ADMIN', 'ISSUER']), adminDeleteProgramImage);
 router.post('/', requireRole(['SUPER_ADMIN', 'ISSUER']), adminCreateProgram);
 router.patch('/:code', requireRole(['SUPER_ADMIN', 'ISSUER']), adminUpdateProgram);
 

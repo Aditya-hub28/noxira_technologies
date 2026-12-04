@@ -22,6 +22,35 @@ const CATEGORIES = [
   'Engineering'
 ];
 
+// Shrink to a 960x640 (3:2) JPEG in the browser so the stored image stays small (about 100-200 KB).
+function resizeToCardImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      reject(new Error('Choose a JPEG, PNG or WebP image.'));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const W = 960, H = 640;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const scale = Math.max(W / img.width, H / img.height);
+      const w = img.width * scale, h = img.height * scale;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      let q = 0.85, out = canvas.toDataURL('image/jpeg', q);
+      while (out.length * 0.75 > 380 * 1024 && q > 0.4) { q -= 0.1; out = canvas.toDataURL('image/jpeg', q); }
+      resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+    img.src = url;
+  });
+}
+
 export default function AdminProgramsPage() {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +63,22 @@ export default function AdminProgramsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [newImage, setNewImage] = useState('');       // resized data URL chosen in this form
+  const [existingImage, setExistingImage] = useState(''); // URL of the saved image when editing
+  const [removeImage, setRemoveImage] = useState(false);
+
+  const handleImageChosen = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setFormError('');
+    try {
+      setNewImage(await resizeToCardImage(file));
+      setRemoveImage(false);
+    } catch (err) {
+      setFormError(err.message);
+    }
+  };
 
   // Form states
   const [formData, setFormData] = useState({
@@ -66,6 +111,7 @@ export default function AdminProgramsPage() {
 
   const openCreateModal = () => {
     setFormError('');
+    setNewImage(''); setExistingImage(''); setRemoveImage(false);
     setFormData({
       code: '',
       title: '',
@@ -81,6 +127,8 @@ export default function AdminProgramsPage() {
 
   const openEditModal = (p) => {
     setFormError('');
+    setNewImage(''); setRemoveImage(false);
+    setExistingImage(p.imageUpdatedAt ? `/api/v1/programs/${encodeURIComponent(p.code)}/image?v=${new Date(p.imageUpdatedAt).getTime()}` : '');
     setEditingProgram(p);
     setFormData({
       code: p.code,
@@ -130,10 +178,21 @@ export default function AdminProgramsPage() {
 
       if (isCreating) {
         const res = await api.adminCreateProgram(payload);
+        if (newImage) {
+          const img = await api.adminSetProgramImage(res.program.code, newImage);
+          res.program.imageUpdatedAt = img.imageUpdatedAt;
+        }
         setPrograms(prev => [...prev, res.program]);
         setIsCreating(false);
       } else if (editingProgram) {
         const res = await api.adminUpdateProgram(editingProgram.code, payload);
+        if (newImage) {
+          const img = await api.adminSetProgramImage(editingProgram.code, newImage);
+          res.program.imageUpdatedAt = img.imageUpdatedAt;
+        } else if (removeImage && existingImage) {
+          await api.adminDeleteProgramImage(editingProgram.code);
+          delete res.program.imageUpdatedAt;
+        }
         setPrograms(prev => prev.map(item => item.code === editingProgram.code ? res.program : item));
         setEditingProgram(null);
       }
@@ -450,6 +509,37 @@ export default function AdminProgramsPage() {
                     onChange={(e) => setFormData({ ...formData, seats: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
+                </div>
+              </div>
+
+              <div>
+                <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
+                  Card image
+                </label>
+                <div className="flex items-center gap-4">
+                  <div className="w-36 h-24 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center text-[10px] text-slate-400 text-center px-2">
+                    {(newImage || (existingImage && !removeImage)) ? (
+                      <img src={newImage || existingImage} alt="Card preview" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                    ) : (
+                      'No image. The default photo for this code is used.'
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <label className="inline-block px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer hover:bg-slate-50">
+                      {(newImage || existingImage) && !removeImage ? 'Change image' : 'Upload image'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImageChosen} />
+                    </label>
+                    {((newImage || existingImage) && !removeImage) && (
+                      <button
+                        type="button"
+                        onClick={() => { setNewImage(''); setRemoveImage(true); }}
+                        className="block text-[11px] font-semibold text-rose-600 hover:text-rose-700"
+                      >
+                        Remove image
+                      </button>
+                    )}
+                    <p className="text-[10px] text-slate-400">JPEG, PNG or WebP. Resized to 3:2 automatically. Shows on this programme's card.</p>
+                  </div>
                 </div>
               </div>
 

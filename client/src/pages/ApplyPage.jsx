@@ -144,7 +144,17 @@ export default function ApplyPage() {
             >
               {/* Real subject photography is illustrative, not a NOXIRA facility or student claim. */}
               <div className="programme-square-art relative border-b border-slate-200 overflow-hidden">
-                {(() => {
+                {prg.imageUrl ? (
+                  <img
+                    src={prg.imageUrl}
+                    width="960"
+                    height="640"
+                    alt={prg.title}
+                    loading="eager"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (() => {
                   const image = getProgrammeImage(prg);
                   return <img
                     src={image.src}
