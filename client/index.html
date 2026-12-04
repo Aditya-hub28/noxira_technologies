@@ -15,6 +15,9 @@
       // the home section before the loader mounts. Same rules SiteShell uses to decide if the loader plays.
       (function () {
         try {
+          // The intro loader only exists on public pages. The admin console never mounts it,
+          // so a cover here would stay up until the 8s safety timeout.
+          if (/^\/admin(\/|$)/.test(location.pathname)) return;
           var q = new URLSearchParams(location.search);
           var seen = sessionStorage.getItem('nx-loader-seen') === '1';
           var snap = q.has('snap') || q.get('replay') === '0';
