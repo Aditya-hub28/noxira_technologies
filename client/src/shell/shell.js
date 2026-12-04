@@ -9,7 +9,7 @@ export function makeSmoother() {
   try {
     lenis = new Lenis({
       lerp: 0.05,
-      syncTouch: true,
+      syncTouch: false, // native touch scrolling keeps Chrome pull-to-refresh working
       autoRaf: true,
     });
     window.nxLenis = lenis;
