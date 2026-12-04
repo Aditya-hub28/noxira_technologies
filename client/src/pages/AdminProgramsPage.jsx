@@ -44,11 +44,6 @@ export default function AdminProgramsPage() {
     durationWeeks: '',
     feeInr: '',
     seats: '',
-    startDate: '',
-    endDate: '',
-    syllabus: '',
-    tasks: '',
-    learningMaterials: '',
     isActive: true
   });
 
@@ -79,11 +74,6 @@ export default function AdminProgramsPage() {
       durationWeeks: '',
       feeInr: '',
       seats: '',
-      startDate: '',
-      endDate: '',
-      syllabus: '',
-      tasks: '',
-      learningMaterials: '',
       isActive: true
     });
     setIsCreating(true);
@@ -100,11 +90,6 @@ export default function AdminProgramsPage() {
       durationWeeks: p.durationWeeks != null ? p.durationWeeks : '',
       feeInr: p.feeInr != null ? p.feeInr : '',
       seats: p.seats != null ? p.seats : '',
-      startDate: p.startDate ? new Date(p.startDate).toISOString().split('T')[0] : '',
-      endDate: p.endDate ? new Date(p.endDate).toISOString().split('T')[0] : '',
-      syllabus: Array.isArray(p.syllabus) ? p.syllabus.join('\n') : '',
-      tasks: Array.isArray(p.tasks) ? p.tasks.join('\n') : '',
-      learningMaterials: Array.isArray(p.learningMaterials) ? p.learningMaterials.join('\n') : '',
       isActive: p.isActive !== false
     });
   };
@@ -140,16 +125,10 @@ export default function AdminProgramsPage() {
         durationWeeks: 4,
         feeInr: 149,
         seats: formData.seats !== '' ? Number(formData.seats) : null,
-        startDate: formData.startDate ? formData.startDate : null,
-        endDate: formData.endDate ? formData.endDate : null,
-        syllabus: formData.syllabus.split('\n').map(s => s.trim()).filter(Boolean),
-        tasks: formData.tasks.split('\n').map(t => t.trim()).filter(Boolean),
-        learningMaterials: formData.learningMaterials.split('\n').map(m => m.trim()).filter(Boolean),
         isActive: formData.isActive
       };
 
       if (isCreating) {
-        payload.code = formData.code.trim().toUpperCase();
         const res = await api.adminCreateProgram(payload);
         setPrograms(prev => [...prev, res.program]);
         setIsCreating(false);
@@ -185,7 +164,7 @@ export default function AdminProgramsPage() {
             Programme Catalogue Manager
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Manage all 31 official tracks, configure curriculum, syllabus, tasks, and cohort details.
+            Manage the programmes shown on the website: title, category, description and seats.
           </p>
         </div>
 
@@ -367,7 +346,7 @@ export default function AdminProgramsPage() {
                   {isCreating ? 'Create New Programme' : `Edit Programme: ${editingProgram?.code}`}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Configure programme details, syllabus, and evaluation tasks.
+                  Title, category, description and seats. The programme code is made from the title.
                 </p>
               </div>
               <button
@@ -386,25 +365,7 @@ export default function AdminProgramsPage() {
             )}
 
             <form onSubmit={handleSaveProgram} className="space-y-4 text-xs font-medium text-slate-700">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
-                    Programme Code *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    disabled={!isCreating}
-                    placeholder="e.g. CYBER-OPS"
-                    value={formData.code}
-                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs uppercase disabled:bg-slate-100 disabled:text-slate-500"
-                  />
-                  {!isCreating && (
-                    <span className="text-[10px] text-slate-400">Programme codes are permanent and immutable.</span>
-                  )}
-                </div>
-
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
                     Category *
@@ -490,70 +451,6 @@ export default function AdminProgramsPage() {
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.endDate}
-                    onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
-                  Syllabus (One topic per line)
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Module 1: Architecture Overview&#10;Module 2: RESTful API Engineering&#10;Module 3: Production Hardening"
-                  value={formData.syllabus}
-                  onChange={(e) => setFormData({ ...formData, syllabus: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
-                  Tasks (One deliverable per line)
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Task 1: Design database schema and ER diagram&#10;Task 2: Build authenticated API endpoints&#10;Task 3: Deploy service with health check"
-                  value={formData.tasks}
-                  onChange={(e) => setFormData({ ...formData, tasks: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
-                  Learning Material (One item or link per line)
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Week 1 reading: REST API design guide&#10;https://example.com/practice-dataset&#10;Video walkthrough: schema design"
-                  value={formData.learningMaterials}
-                  onChange={(e) => setFormData({ ...formData, learningMaterials: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs"
-                />
               </div>
 
               <div className="flex items-center gap-2 pt-1">

@@ -1362,10 +1362,10 @@ async function runTestSuite() {
     assert.strictEqual(inactiveFound.isActive, false);
 
     // 3. Admin Create Program: Validation checks
-    // Empty code
-    const mockEmptyCode = mockReqRes({ body: { title: 'Test Program' } });
+    // Empty code and empty title (code is auto-generated from a title, so no title = nothing to build it from)
+    const mockEmptyCode = mockReqRes({ body: { title: '   ' } });
     await adminCreateProgram(mockEmptyCode.req, mockEmptyCode.res, mockEmptyCode.next);
-    assert.strictEqual(mockEmptyCode.getStatus(), 400, 'Empty code must return 400');
+    assert.strictEqual(mockEmptyCode.getStatus(), 400, 'Empty code and empty title must return 400');
 
     // Duplicate code
     const mockDupCode = mockReqRes({ body: { code: 'FS-DEV', title: 'Duplicate' } });

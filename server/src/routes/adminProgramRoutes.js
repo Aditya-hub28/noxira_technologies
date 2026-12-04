@@ -8,6 +8,32 @@ const { PROGRAM_CATEGORIES } = require('../config/programsCatalogue');
 router.use(requireAuth);
 
 /**
+ * Programme code from a title: uppercase words joined with hyphens, max 40 chars.
+ * Adds -2, -3 ... until unique.
+ */
+function slugProgramCode(title) {
+  return String(title || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' AND ')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/g, '');
+}
+
+async function generateProgramCode(title) {
+  const base = slugProgramCode(title);
+  if (!base) return '';
+  let candidate = base;
+  for (let n = 2; await Program.exists({ code: candidate }); n += 1) {
+    candidate = `${base.slice(0, 40 - String(n).length - 1)}-${n}`;
+  }
+  return candidate;
+}
+
+/**
  * GET /api/v1/admin/programs
  * Lists all programs, including inactive ones.
  */
@@ -34,7 +60,7 @@ async function adminGetPrograms(req, res, next) {
 /**
  * POST /api/v1/admin/programs
  * Creates a new program.
- * Code is required, uppercased, and must be unique.
+ * Code is optional: when empty it is generated from the title. Always unique.
  */
 async function adminCreateProgram(req, res, next) {
   try {
@@ -54,29 +80,34 @@ async function adminCreateProgram(req, res, next) {
       isActive
     } = req.body;
 
-    // 1. Code Validation
-    if (!code || typeof code !== 'string' || !code.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Program code is required.'
-      });
-    }
-    const cleanCode = code.trim().toUpperCase();
-
-    const existing = await Program.findOne({ code: cleanCode });
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: `Program with code "${cleanCode}" already exists.`
-      });
-    }
-
-    // 2. Title Validation
+    // 1. Title is needed first: the code is generated from it when none is given.
     if (!title || typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Program title is required.'
       });
+    }
+
+    // 2. Code: an explicit code is honoured (existing catalogue codes); otherwise it is
+    // generated from the title and made unique.
+    let cleanCode;
+    if (typeof code === 'string' && code.trim()) {
+      cleanCode = code.trim().toUpperCase();
+      const existing = await Program.findOne({ code: cleanCode });
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          message: `Program with code "${cleanCode}" already exists.`
+        });
+      }
+    } else {
+      cleanCode = await generateProgramCode(title);
+      if (!cleanCode) {
+        return res.status(400).json({
+          success: false,
+          message: 'Could not make a programme code from this title. Use letters or numbers in the title.'
+        });
+      }
     }
 
     // 3. Category Validation
@@ -378,4 +409,5 @@ router.patch('/:code', requireRole(['SUPER_ADMIN', 'ISSUER']), adminUpdateProgra
 module.exports = router;
 module.exports.adminGetPrograms = adminGetPrograms;
 module.exports.adminCreateProgram = adminCreateProgram;
+module.exports.slugProgramCode = slugProgramCode;
 module.exports.adminUpdateProgram = adminUpdateProgram;
