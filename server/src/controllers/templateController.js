@@ -195,3 +195,226 @@ exports.previewRender = async (req, res, next) => {
     next(error);
   }
 };
+
+// ---- Certificate Studio template list (parity with Offer / LOR studios) ----
+const CertificateDesign = require('../models/CertificateDesign');
+const AuditLog = require('../models/AuditLog');
+
+const APPROVED_CERT_NAME = 'NOXIRA approved certificate';
+
+async function liveTemplate() {
+  let t = await Template.findOne({ isActive: true });
+  if (!t) t = await Template.create({ title: 'Official NOXIRA Certificate Template', version: '1.0.0', isActive: true });
+  return t;
+}
+
+function plainLayout(t) {
+  if (!t || !t.layout) return null;
+  return typeof t.layout.toObject === 'function' ? t.layout.toObject() : JSON.parse(JSON.stringify(t.layout));
+}
+
+async function nextDesignVersion() {
+  const top = await CertificateDesign.findOne().sort({ version: -1 }).select('version').lean();
+  return top ? top.version + 1 : 1;
+}
+
+exports.listDesigns = async (req, res, next) => {
+  try {
+    const designs = await CertificateDesign.find().sort({ createdAt: -1 }).lean();
+    res.json({ success: true, designs });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.loadApprovedDesign = async (req, res, next) => {
+  try {
+    const existing = await CertificateDesign.findOne({ kind: 'approved' });
+    if (existing) {
+      return res.json({
+        success: true,
+        created: false,
+        message: 'The approved certificate is already in the list. Select it, preview and activate.',
+        design: existing
+      });
+    }
+    const live = await liveTemplate();
+    const design = await CertificateDesign.create({
+      name: APPROVED_CERT_NAME,
+      version: await nextDesignVersion(),
+      kind: 'approved',
+      // Truthful state: if no custom background is switched on, the approved design is what students get today.
+      isActive: !live.useCustomBackground,
+      createdBy: req.admin._id
+    });
+    await AuditLog.create({
+      actorId: req.admin._id,
+      actorType: 'ADMIN',
+      action: 'TEMPLATE_UPLOADED',
+      targetEntity: 'TEMPLATE',
+      targetId: design._id,
+      summary: `Loaded the approved certificate design as v${design.version}`
+    });
+    res.status(201).json({
+      success: true,
+      created: true,
+      message: design.isActive
+        ? 'Approved certificate added to the list. It is the design students already receive, so it shows as Active.'
+        : 'Approved certificate added to the list as inactive. Preview it, then activate it yourself.',
+      design
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.uploadDesign = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please upload an image file (PNG/JPG)' });
+    }
+    const ext = (path.extname(req.file.originalname) || '.png').toLowerCase();
+    const savedRef = await storageService.saveTemplateImageFile(req.file.buffer, `template_bg_${Date.now()}${ext}`);
+    const live = await liveTemplate();
+    const name = String((req.body && req.body.name) || '').trim() || `Custom certificate ${new Date().toISOString().slice(0, 10)}`;
+    const design = await CertificateDesign.create({
+      name,
+      version: await nextDesignVersion(),
+      kind: 'custom',
+      backgroundAssetPath: savedRef,
+      layout: plainLayout(live),
+      isActive: false,
+      createdBy: req.admin._id
+    });
+    await AuditLog.create({
+      actorId: req.admin._id,
+      actorType: 'ADMIN',
+      action: 'TEMPLATE_UPLOADED',
+      targetEntity: 'TEMPLATE',
+      targetId: design._id,
+      summary: `Uploaded custom certificate background as draft v${design.version}`
+    });
+    res.status(201).json({
+      success: true,
+      message: 'Background uploaded as an inactive draft. Place the fields, preview, then activate it yourself.',
+      design
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.updateDesign = async (req, res, next) => {
+  try {
+    const design = await CertificateDesign.findById(req.params.id);
+    if (!design) return res.status(404).json({ success: false, message: 'Template not found' });
+    if (design.kind === 'approved') {
+      return res.status(400).json({ success: false, message: 'The approved certificate is read-only.' });
+    }
+    const { name, layout } = req.body || {};
+    if (typeof name === 'string' && name.trim()) design.name = name.trim().slice(0, 120);
+    if (layout && typeof layout === 'object') {
+      design.layout = layout;
+      design.markModified('layout');
+    }
+    await design.save();
+    // If this entry is live, keep the live settings in step with the saved layout.
+    if (design.isActive) {
+      const live = await liveTemplate();
+      live.layout = layout || live.layout;
+      live.markModified('layout');
+      await live.save();
+    }
+    res.json({ success: true, message: 'Layout saved.', design });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getDesignImage = async (req, res, next) => {
+  try {
+    const design = await CertificateDesign.findById(req.params.id);
+    if (!design || !design.backgroundAssetPath) return res.status(404).json({ success: false, message: 'No background for this template.' });
+    if (!(await storageService.storedFileExists(design.backgroundAssetPath))) {
+      return res.status(404).json({ success: false, message: 'Background file not found.' });
+    }
+    const buf = await storageService.readStoredFile(design.backgroundAssetPath);
+    const isPng = /\.png$/i.test(String(design.backgroundAssetPath));
+    res.setHeader('Content-Type', isPng ? 'image/png' : 'image/jpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(buf);
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.previewDesign = async (req, res, next) => {
+  try {
+    const design = await CertificateDesign.findById(req.params.id);
+    if (!design) return res.status(404).json({ success: false, message: 'Template not found' });
+    const live = await liveTemplate();
+    const b = req.body || {};
+    const sig = live.signatory || {};
+    const isCustom = design.kind === 'custom';
+    const pdfBuffer = await generateCertificatePdf({
+      recipientName: b.recipientName || 'Aditya Narayan Jha',
+      programTitle: b.programTitle || 'Full Stack Digital Engineering & Cloud Architecture',
+      startDate: new Date(b.startDate || Date.now() - 30 * 24 * 60 * 60 * 1000),
+      endDate: new Date(b.endDate || Date.now()),
+      issueDate: new Date(),
+      certificateNumber: 'NOX-2026-PREVIEW-0000',
+      publicVerificationToken: 'preview_draft_token_00000000000000',
+      signatoryName: b.signatoryName || sig.name || 'Aditya Jha',
+      signatoryTitle: b.signatoryTitle || sig.title || 'Managing Director & Lead Architect',
+      isDraft: true,
+      backgroundImagePath: isCustom ? design.backgroundAssetPath : null,
+      customLayout: isCustom ? (b.customLayout || design.layout || live.layout) : live.layout
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename="preview-certificate.pdf"');
+    res.send(pdfBuffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.activateDesign = async (req, res, next) => {
+  try {
+    if (!(req.body && req.body.confirmation)) {
+      return res.status(400).json({ success: false, message: 'Explicit confirmation is required to activate a template.' });
+    }
+    const design = await CertificateDesign.findById(req.params.id);
+    if (!design) return res.status(404).json({ success: false, message: 'Template not found' });
+    const live = await liveTemplate();
+    if (design.kind === 'approved') {
+      live.useCustomBackground = false;
+    } else {
+      if (!design.backgroundAssetPath || !(await storageService.storedFileExists(design.backgroundAssetPath))) {
+        return res.status(400).json({ success: false, message: 'The background file for this template is missing. Upload it again.' });
+      }
+      live.backgroundAssetPath = design.backgroundAssetPath;
+      live.useCustomBackground = true;
+      if (design.layout) {
+        live.layout = design.layout;
+        live.markModified('layout');
+      }
+    }
+    await live.save();
+    await CertificateDesign.updateMany({ isActive: true }, { $set: { isActive: false } });
+    design.isActive = true;
+    design.activatedAt = new Date();
+    design.activatedBy = req.admin._id;
+    await design.save();
+    await AuditLog.create({
+      actorId: req.admin._id,
+      actorType: 'ADMIN',
+      action: 'TEMPLATE_ACTIVATED',
+      targetEntity: 'TEMPLATE',
+      targetId: design._id,
+      summary: `Activated certificate template "${design.name}" v${design.version}`
+    });
+    res.json({ success: true, message: `"${design.name}" is now active for new certificates.`, design });
+  } catch (error) {
+    next(error);
+  }
+};

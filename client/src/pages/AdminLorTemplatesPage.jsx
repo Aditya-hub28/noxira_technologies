@@ -96,7 +96,7 @@ export default function AdminLorTemplatesPage() {
 
   useEffect(() => {
     let isCancelled = false;
-    if (!selectedTemplate?._id) {
+    if (!selectedTemplate?._id || selectedTemplate.isBuiltin) {
       pdfDocRef.current = null;
       loadedTemplateIdRef.current = null;
       return;
@@ -305,10 +305,27 @@ export default function AdminLorTemplatesPage() {
     }
   };
 
+  const [loadingApproved, setLoadingApproved] = useState(false);
+  const handleLoadApproved = async () => {
+    setLoadingApproved(true);
+    setUploadError('');
+    setUploadMessage('');
+    try {
+      const res = await api.adminLoadApprovedLorTemplate();
+      setUploadMessage(res.message || 'Done.');
+      await fetchTemplates();
+      if (res.template) selectTemplate(res.template);
+    } catch (err) {
+      setUploadError(err.message || 'Could not load the approved LOR.');
+    } finally {
+      setLoadingApproved(false);
+    }
+  };
+
   const builtinCanvasRef = useRef(null);
   const [builtinState, setBuiltinState] = useState('idle');
   const [builtinBlobUrl, setBuiltinBlobUrl] = useState(null);
-  const showBuiltin = !selectedTemplate;
+  const showBuiltin = !selectedTemplate || Boolean(selectedTemplate.isBuiltin);
   useEffect(() => {
     if (!showBuiltin) return undefined;
     let cancelled = false;
@@ -413,10 +430,11 @@ export default function AdminLorTemplatesPage() {
             </p>
             <button
               type="button"
-              onClick={() => setSelectedTemplate(null)}
-              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
+              onClick={handleLoadApproved}
+              disabled={loadingApproved}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-60"
             >
-              Load approved LOR
+              {loadingApproved ? 'Loading...' : 'Load approved LOR'}
             </button>
           </div>
 
@@ -506,7 +524,11 @@ export default function AdminLorTemplatesPage() {
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                          {tpl.isSample ? (
+                          {tpl.isBuiltin ? (
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-semibold">
+                              Approved NOXIRA letter
+                            </span>
+                          ) : tpl.isSample ? (
                             <span className="px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-semibold">
                               Built-in Sample
                             </span>
@@ -536,7 +558,7 @@ export default function AdminLorTemplatesPage() {
 
         {/* Right Column: Coordinate Editor & Controls */}
         <div className="space-y-6 lg:col-span-2">
-          {selectedTemplate ? (
+          {selectedTemplate && !selectedTemplate.isBuiltin ? (
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
               {/* Template Status Bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
@@ -848,13 +870,30 @@ export default function AdminLorTemplatesPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    Built-in NOXIRA letter
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active for Issuance</span>
+                    {selectedTemplate ? selectedTemplate.name : 'Built-in NOXIRA letter'}
+                    {(!selectedTemplate || selectedTemplate.isActive || !templates.some((t) => t.isActive && !t.isBuiltin)) && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        {selectedTemplate && !selectedTemplate.isActive && !templates.some((t) => t.isActive) ? 'Used by default' : 'Active for Issuance'}
+                      </span>
+                    )}
+                    {selectedTemplate && !selectedTemplate.isActive && templates.some((t) => t.isActive && !t.isBuiltin) && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Draft</span>
+                    )}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Sample with placeholder values. Every LOR uses this letter until you activate a custom template.
                   </p>
                 </div>
+                {selectedTemplate && selectedTemplate.isBuiltin && !selectedTemplate.isActive && (
+                  <button
+                    type="button"
+                    onClick={() => setShowActivateModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold"
+                  >
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    Activate for Issuance
+                  </button>
+                )}
                 {builtinBlobUrl && (
                   <a
                     href={builtinBlobUrl}

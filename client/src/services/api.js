@@ -65,6 +65,18 @@ export const api = {
 
   // Templates
   getTemplates: () => request('/templates'),
+  listCertificateDesigns: () => request('/templates/designs'),
+  loadApprovedCertificateDesign: () => request('/templates/designs/load-approved', { method: 'POST' }),
+  uploadCertificateDesign: (formData) => request('/templates/designs/upload', { method: 'POST', body: formData }),
+  updateCertificateDesign: (id, payload) => request(`/templates/designs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  getCertificateDesignImage: (id) => fetch(`${BASE_URL}/templates/designs/${encodeURIComponent(id)}/image`, { credentials: 'include' }),
+  previewCertificateDesign: (id, payload) => fetch(`${BASE_URL}/templates/designs/${encodeURIComponent(id)}/preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+    credentials: 'include'
+  }),
+  activateCertificateDesign: (id, payload) => request(`/templates/designs/${encodeURIComponent(id)}/activate`, { method: 'POST', body: JSON.stringify(payload) }),
   uploadBackground: (formData) => request('/templates/upload-background', { method: 'POST', body: formData }),
   saveTemplateLayout: (payload) => request('/templates/save-layout', { method: 'POST', body: JSON.stringify(payload) }),
   resetTemplateBorder: () => request('/templates/reset-border', { method: 'POST' }),
@@ -133,6 +145,7 @@ export const api = {
   adminGetLorTemplateDetail: (id) => request(`/admin/lor-templates/${encodeURIComponent(id)}`),
   adminGetLorTemplatePdf: (id) => fetch(`${BASE_URL}/admin/lor-templates/${encodeURIComponent(id)}/pdf`, { credentials: 'include' }),
   adminPreviewBuiltinLor: () => fetch(`${BASE_URL}/admin/lor-templates/builtin/preview`, { credentials: 'include' }),
+  adminLoadApprovedLorTemplate: () => request('/admin/lor-templates/load-approved', { method: 'POST' }),
   adminUploadLorTemplate: (formData) => request('/admin/lor-templates/upload', { method: 'POST', body: formData }),
   adminUpdateLorTemplate: (id, payload) => request(`/admin/lor-templates/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }),
   adminPreviewLorTemplate: (id, payload) => fetch(`${BASE_URL}/admin/lor-templates/${encodeURIComponent(id)}/preview`, {

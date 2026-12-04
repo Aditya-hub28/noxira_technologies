@@ -113,7 +113,7 @@ async function renderLorForCertificate(cert, participant) {
     : null;
   const data = buildLorData(cert, participant, application);
   const activeLor = await LorTemplate.findOne({ isActive: true, isSample: false });
-  if (activeLor) return renderLorPdf(activeLor, data);
+  if (activeLor && !activeLor.isBuiltin) return renderLorPdf(activeLor, data);
   return lorLetterService.renderStandardLor(data);
 }
 

@@ -1,150 +1,194 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import approvedDesign from '../assets/certificate-approved-design.jpg';
-import { Eye, Sliders, Upload, QrCode, Save, FileText, CheckCircle } from 'lucide-react';
+import { Eye, Sliders, Upload, QrCode, Save, FileText, CheckCircle, X } from 'lucide-react';
+
+const DEFAULT_LAYOUT = {
+  name: { y: 395, fontSize: 34, color: '#0F172A' },
+  program: { y: 320, fontSize: 20, color: '#D97706' },
+  date: { y: 287, fontSize: 11, color: '#334155' },
+  qr: { x: 382, y: 55, size: 78 },
+  certId: { x: 60, y: 110, fontSize: 10, color: '#0F172A' },
+  signatory: { x: 600, y: 90, color: '#0F172A' }
+};
 
 export default function TemplatePreviewPage() {
-  const [template, setTemplate] = useState(null);
-  const [useCustomBg, setUseCustomBg] = useState(false);
-  const [bgPreviewUrl, setBgPreviewUrl] = useState(null);
-  const [uploadingBg, setUploadingBg] = useState(false);
+  const [designs, setDesigns] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [layout, setLayout] = useState(DEFAULT_LAYOUT);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  // Editable sample data
+  const [loadingApproved, setLoadingApproved] = useState(false);
+  const [bgFile, setBgFile] = useState(null);
+  const [bgName, setBgName] = useState('');
+  const [uploadingBg, setUploadingBg] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [showActivateModal, setShowActivateModal] = useState(false);
+  const [activating, setActivating] = useState(false);
+  const [customImgUrl, setCustomImgUrl] = useState(null);
+  const imgUrlRef = useRef(null);
+
   const [sampleName, setSampleName] = useState('Dr. Christopher Bartholomew Montgomery-Fitzgerald');
   const [sampleProgram, setSampleProgram] = useState('Advanced Distributed Systems & Cloud Architecture');
-  const [startDate, setStartDate] = useState('2026-10-01');
-  const [endDate, setEndDate] = useState('2026-10-01'); // same day test
-  const [signatoryName, setSignatoryName] = useState('Aditya Jha');
-  const [signatoryTitle, setSignatoryTitle] = useState('Managing Director & Lead Architect');
+  const [startDate] = useState('2026-10-01');
+  const [endDate] = useState('2026-10-01');
+  const [signatoryName] = useState('Aditya Jha');
+  const [signatoryTitle] = useState('Managing Director & Lead Architect');
 
-  // Sliders for dynamic positioning (in PDF points, height = 595, width = 842)
-  const [layout, setLayout] = useState({
-    name: { y: 395, fontSize: 34, color: '#0F172A' },
-    program: { y: 320, fontSize: 20, color: '#D97706' },
-    date: { y: 287, fontSize: 11, color: '#334155' },
-    qr: { x: 382, y: 55, size: 78 },
-    certId: { x: 60, y: 110, fontSize: 10, color: '#0F172A' },
-    signatory: { x: 600, y: 90, color: '#0F172A' }
-  });
+  const isCustom = Boolean(selected && selected.kind === 'custom');
 
-  const [saving, setSaving] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-  const [message, setMessage] = useState('');
+  const selectDesign = (d) => {
+    setSelected(d);
+    setLayout({ ...DEFAULT_LAYOUT, ...(d && d.layout ? d.layout : {}) });
+    setMessage('');
+    setError('');
+  };
 
-  // Fetch initial template settings
+  const fetchDesigns = async (preferId) => {
+    setLoading(true);
+    try {
+      const res = await api.listCertificateDesigns();
+      const list = res.designs || [];
+      setDesigns(list);
+      if (list.length > 0) {
+        const pick = (preferId && list.find((d) => d._id === preferId)) || list.find((d) => d.isActive) || list[0];
+        selectDesign(pick);
+      } else {
+        setSelected(null);
+      }
+    } catch (err) {
+      setError(err.message || 'Could not load certificate templates.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchDesigns(); }, []);
+
+  // Load the stored background image for a custom template
   useEffect(() => {
-    api.getTemplates()
-      .then(res => {
-        if (res.template) {
-          setTemplate(res.template);
-          if (res.template.layout) {
-            setLayout(prev => ({ ...prev, ...res.template.layout }));
-          }
-          if (res.template.useCustomBackground) {
-            setUseCustomBg(true);
-          }
-          if (res.template.signatory) {
-            setSignatoryName(res.template.signatory.name || 'Aditya Jha');
-            setSignatoryTitle(res.template.signatory.title || 'Managing Director & Lead Architect');
-          }
-        }
-      })
-      .catch(err => console.error('Failed to load template:', err));
-  }, []);
+    let cancelled = false;
+    if (imgUrlRef.current) { URL.revokeObjectURL(imgUrlRef.current); imgUrlRef.current = null; }
+    setCustomImgUrl(null);
+    if (!selected || selected.kind !== 'custom') return undefined;
+    (async () => {
+      try {
+        const res = await api.getCertificateDesignImage(selected._id);
+        if (!res.ok) return;
+        const blob = await res.blob();
+        if (cancelled) return;
+        const url = URL.createObjectURL(blob);
+        imgUrlRef.current = url;
+        setCustomImgUrl(url);
+      } catch (e) { /* preview image is optional */ }
+    })();
+    return () => { cancelled = true; };
+  }, [selected && selected._id]);
 
-  const [bgFile, setBgFile] = useState(null);
+  const handleLoadApproved = async () => {
+    setLoadingApproved(true);
+    setMessage('');
+    setError('');
+    try {
+      const res = await api.loadApprovedCertificateDesign();
+      await fetchDesigns(res.design && res.design._id);
+      setMessage(res.message || 'Done.');
+    } catch (err) {
+      setError(err.message || 'Could not load the approved certificate.');
+    } finally {
+      setLoadingApproved(false);
+    }
+  };
+
   const handleUploadBg = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
-    const file = bgFile;
-    if (!file) return;
-
-    // Local thumbnail preview
-    const objectUrl = URL.createObjectURL(file);
-    setBgPreviewUrl(objectUrl);
-    setUseCustomBg(true);
-
+    e.preventDefault();
+    if (!bgFile) return;
     setUploadingBg(true);
     setMessage('');
+    setError('');
     try {
       const formData = new FormData();
-      formData.append('bgImage', file);
-      const res = await api.uploadBackground(formData);
-      setTemplate(res.template);
-      setMessage('Custom background design uploaded & activated!');
+      formData.append('bgImage', bgFile);
+      if (bgName.trim()) formData.append('name', bgName.trim());
+      const res = await api.uploadCertificateDesign(formData);
       setBgFile(null);
+      setBgName('');
+      await fetchDesigns(res.design && res.design._id);
+      setMessage(res.message || 'Uploaded.');
     } catch (err) {
-      alert('Upload failed: ' + err.message);
+      setError(err.message || 'Upload failed.');
     } finally {
       setUploadingBg(false);
     }
   };
 
   const handleSaveLayout = async () => {
+    if (!selected) return;
     setSaving(true);
     setMessage('');
+    setError('');
     try {
-      await api.saveTemplateLayout({
-        layout,
-        signatory: { name: signatoryName, title: signatoryTitle },
-        useCustomBackground: useCustomBg
-      });
-      setMessage('Template design & layout coordinates saved for all future certificates!');
+      const res = await api.updateCertificateDesign(selected._id, { layout });
+      setSelected(res.design);
+      setDesigns((prev) => prev.map((d) => (d._id === res.design._id ? res.design : d)));
+      setMessage('Layout saved.');
     } catch (err) {
-      alert('Failed to save layout: ' + err.message);
+      setError(err.message || 'Failed to save layout.');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleResetToVector = async () => {
+  const handlePreview = async () => {
+    if (!selected) return;
+    setPreviewing(true);
+    setError('');
     try {
-      await api.resetTemplateBorder();
-      setUseCustomBg(false);
-      setBgPreviewUrl(null);
-      setMessage('Back to the approved NOXIRA certificate design.');
-    } catch (err) {
-      alert('Reset failed: ' + err.message);
-    }
-  };
-
-  const handleDownloadTestPdf = async () => {
-    setDownloading(true);
-    try {
-      const res = await api.renderPreview({
+      const res = await api.previewCertificateDesign(selected._id, {
         recipientName: sampleName,
         programTitle: sampleProgram,
         startDate: new Date(startDate),
         endDate: new Date(endDate),
         signatoryName,
         signatoryTitle,
-        customLayout: layout,
-        useCustomBackground: useCustomBg
+        customLayout: isCustom ? layout : undefined
       });
-
+      if (!res.ok) throw new Error('Could not render the preview');
       const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      window.open(window.URL.createObjectURL(blob), '_blank');
     } catch (err) {
-      alert('Failed to render PDF: ' + err.message);
+      setError(err.message || 'Failed to render PDF.');
     } finally {
-      setDownloading(false);
+      setPreviewing(false);
     }
   };
 
-  // Convert PDF coordinate Y (0 at bottom) to CSS Top % for live canvas preview
-  const pdfYToCssTopPercent = (pdfY) => {
-    const totalHeight = 595.28;
-    return `${((totalHeight - pdfY) / totalHeight) * 100}%`;
+  const handleActivate = async () => {
+    if (!selected) return;
+    setActivating(true);
+    setError('');
+    try {
+      const res = await api.activateCertificateDesign(selected._id, { confirmation: true });
+      setShowActivateModal(false);
+      await fetchDesigns(selected._id);
+      setMessage(res.message || 'Activated.');
+    } catch (err) {
+      setError(err.message || 'Activation failed.');
+    } finally {
+      setActivating(false);
+    }
   };
 
-  const pdfXToCssLeftPercent = (pdfX) => {
-    const totalWidth = 841.89;
-    return `${(pdfX / totalWidth) * 100}%`;
-  };
+  const pdfYToCssTopPercent = (pdfY) => `${((595.28 - pdfY) / 595.28) * 100}%`;
+  const pdfXToCssLeftPercent = (pdfX) => `${(pdfX / 841.89) * 100}%`;
+
+  const card = 'bg-white p-5 rounded-xl border border-slate-200 shadow-xs';
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -152,56 +196,54 @@ export default function TemplatePreviewPage() {
             Certificate Template Studio
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Students get the approved NOXIRA certificate design. Preview a filled sample, or upload a custom background and place the fields.
+            Load the approved NOXIRA certificate or upload your own background, place the fields, preview a filled sample, then activate it yourself.
           </p>
         </div>
       </div>
 
-      {message && (
-        <div role="status" className="text-xs text-emerald-800 bg-emerald-50 p-3 rounded-xl border border-emerald-200">{message}</div>
-      )}
+      {message && <div role="status" className="text-xs text-emerald-800 bg-emerald-50 p-3 rounded-xl border border-emerald-200">{message}</div>}
+      {error && <div role="alert" className="text-xs text-rose-800 bg-rose-50 p-3 rounded-xl border border-rose-200">{error}</div>}
 
-      {/* Main Studio Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column */}
+        {/* Left column */}
         <div className="space-y-6 lg:col-span-1">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+          <div className={`${card} space-y-3`}>
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-amber-500" />
-              Certificate Design
+              Approved NOXIRA certificate
             </h2>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={handleResetToVector}
-                className={`w-full text-left p-3 rounded-lg border text-xs transition ${!useCustomBg ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
-              >
-                <span className="font-bold block">NOXIRA Certificate (approved)</span>
-                <span className="text-[11px] opacity-80">The design every student receives. Click to switch back to it.</span>
-              </button>
-              <div className={`p-3 rounded-lg border text-xs ${useCustomBg ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-slate-200 text-slate-600'}`}>
-                <span className="font-bold block">Custom background</span>
-                <span className="text-[11px] opacity-80">{useCustomBg ? 'In use. It replaces the approved design until you switch back.' : 'Not in use. Upload one below to try it.'}</span>
-              </div>
-            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Your final certificate design. Adds it to the list below. Students already receive this design unless a custom background is active.
+            </p>
             <button
               type="button"
-              onClick={handleResetToVector}
-              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
+              onClick={handleLoadApproved}
+              disabled={loadingApproved}
+              className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-60"
             >
-              Load approved certificate
+              {loadingApproved ? 'Loading...' : 'Load approved certificate'}
             </button>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div className={`${card} space-y-4`}>
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Upload className="w-4 h-4 text-amber-500" />
               Upload Custom Background
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Export a blank A4 landscape (842 x 595 px) PNG or JPG without text. Name, course, dates, QR and ID are placed on top of it. Check Preview PDF before saving.
+              Export a blank A4 landscape (842 x 595 px) PNG or JPG without text. Name, course, dates, QR and ID are placed on top of it. It is saved as an inactive draft. Nothing changes for students until you activate it.
             </p>
             <form onSubmit={handleUploadBg} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Template Name (Optional)</label>
+                <input
+                  type="text"
+                  value={bgName}
+                  onChange={(e) => setBgName(e.target.value)}
+                  placeholder="e.g. Gold border 2026"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
+                />
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Image File <span className="text-rose-500">*</span></label>
                 <input
@@ -216,77 +258,112 @@ export default function TemplatePreviewPage() {
                 disabled={!bgFile || uploadingBg}
                 className="w-full px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-50"
               >
-                {uploadingBg ? 'Uploading...' : 'Upload as Background'}
+                {uploadingBg ? 'Uploading...' : 'Upload as New Draft'}
               </button>
             </form>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+          <div className={card}>
+            <h2 className="text-sm font-bold text-slate-900 mb-2">Available Templates</h2>
+            {loading ? (
+              <p className="text-xs text-slate-400 py-2">Loading...</p>
+            ) : designs.length === 0 ? (
+              <p className="text-xs text-slate-400 py-2">No templates found.</p>
+            ) : (
+              <div className="space-y-1">
+                {designs.map((d) => (
+                  <button
+                    key={d._id}
+                    type="button"
+                    onClick={() => selectDesign(d)}
+                    className={`w-full text-left p-3 rounded-lg transition flex items-start justify-between ${
+                      selected && selected._id === d._id ? 'bg-amber-50/70 border border-amber-200' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-slate-900">{d.name}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 text-slate-600">v{d.version}</span>
+                      </div>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${d.kind === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                        {d.kind === 'approved' ? 'Approved NOXIRA design' : 'Custom background'}
+                      </span>
+                    </div>
+                    {d.isActive && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        <CheckCircle className="w-3 h-3" /> Active
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className={`${card} space-y-3`}>
             <h2 className="text-sm font-bold text-slate-900">Sample Test Values</h2>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Sample Name</label>
-              <input
-                type="text"
-                value={sampleName}
-                onChange={(e) => setSampleName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
-              />
+              <input type="text" value={sampleName} onChange={(e) => setSampleName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Sample Programme</label>
-              <input
-                type="text"
-                value={sampleProgram}
-                onChange={(e) => setSampleProgram(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
-              />
+              <input type="text" value={sampleProgram} onChange={(e) => setSampleProgram(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900" />
             </div>
           </div>
         </div>
 
-        {/* Right Column */}
+        {/* Right column */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  {useCustomBg ? 'Custom background' : 'NOXIRA Certificate (approved)'}
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {useCustomBg ? 'Custom in use' : 'Active for Issuance'}
-                  </span>
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {useCustomBg
-                    ? 'Adjust the field positions below, preview a filled PDF, then save.'
-                    : 'Name, course, dates, QR and ID are filled in automatically. Use Preview PDF to see a filled sample.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleDownloadTestPdf}
-                disabled={downloading}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold disabled:opacity-50"
-              >
-                <Eye className="w-4 h-4" />
-                {downloading ? 'Rendering...' : 'Preview PDF'}
-              </button>
+          {!selected ? (
+            <div className="bg-white p-12 rounded-xl border border-slate-200 text-center text-slate-400 text-xs">
+              Load the approved certificate or upload a background to begin.
             </div>
-
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Page canvas</h3>
-              <div className="bg-slate-100 rounded-xl p-4 flex justify-center">
-                <div className="w-full max-w-2xl aspect-[1.414/1] bg-white rounded-lg shadow-xl relative overflow-hidden border border-slate-300 select-none">
-            {/* Approved NOXIRA certificate design (what students receive when no custom background is on) */}
-                  {!useCustomBg && (
-                    <img
-                      src={approvedDesign}
-                      alt="Approved NOXIRA certificate design"
-                      className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                    />
+          ) : (
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    {selected.name}
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">v{selected.version}</span>
+                    {selected.isActive ? (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active for Issuance</span>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Draft</span>
+                    )}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isCustom
+                      ? 'Adjust the field positions, preview a filled PDF, save, then activate.'
+                      : 'Name, course, dates, QR and ID are filled in automatically. Use Preview PDF to see a filled sample.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={handlePreview} disabled={previewing} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold disabled:opacity-50">
+                    <Eye className="w-4 h-4" />
+                    {previewing ? 'Rendering...' : 'Preview PDF'}
+                  </button>
+                  {!selected.isActive && (
+                    <button type="button" onClick={() => setShowActivateModal(true)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold">
+                      <CheckCircle className="w-4 h-4" />
+                      Activate for Issuance
+                    </button>
                   )}
+                </div>
+              </div>
 
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Page canvas</h3>
+                <div className="bg-slate-100 rounded-xl p-4 flex justify-center">
+                  <div className="w-full max-w-2xl aspect-[1.414/1] bg-white rounded-lg shadow-xl relative overflow-hidden border border-slate-300 select-none">
+                    {!isCustom && (
+                      <img src={approvedDesign} alt="Approved NOXIRA certificate design" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                    )}
+                    {isCustom && customImgUrl && (
+                      <img src={customImgUrl} alt="Custom certificate background" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+                    )}
                   {/* Placement preview only applies to a custom background */}
-                  {useCustomBg && (
+                  {isCustom && (
                     <>
                   {/* Dynamic Recipient Name (Positioned via Slider Y) */}
                   <div
@@ -360,12 +437,12 @@ export default function TemplatePreviewPage() {
                   </div>
                     </>
                   )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {useCustomBg && (
-              <div className="space-y-4 pt-2 border-t border-slate-100">
+              {isCustom && (
+                <div className="space-y-4 pt-2 border-t border-slate-100">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <Sliders className="w-3.5 h-3.5 text-amber-500" />
                   Field positions
@@ -465,20 +542,36 @@ export default function TemplatePreviewPage() {
                 </div>
               </div>
             </div>
-                <button
-                  type="button"
-                  onClick={handleSaveLayout}
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {saving ? 'Saving...' : 'Save as Active Template'}
-                </button>
-              </div>
-            )}
-          </div>
+                  <button type="button" onClick={handleSaveLayout} disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold disabled:opacity-50">
+                    <Save className="w-4 h-4" />
+                    {saving ? 'Saving...' : 'Save Layout'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      {showActivateModal && selected && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-slate-900">Activate this template?</h3>
+              <button type="button" onClick={() => setShowActivateModal(false)} className="text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              "{selected.name}" v{selected.version} will be used for every new certificate. The currently active template stops being used. Certificates already issued are not changed.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowActivateModal(false)} className="px-3 py-2 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">Cancel</button>
+              <button type="button" onClick={handleActivate} disabled={activating} className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold disabled:opacity-50">
+                {activating ? 'Activating...' : 'Activate'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
