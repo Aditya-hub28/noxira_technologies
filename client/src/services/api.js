@@ -118,6 +118,7 @@ export const api = {
   adminUpdateOfferStartDate: (date) => request('/admin/offer-templates/start-date', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date }) }),
   adminGetOfferTemplateDetail: (id) => request(`/admin/offer-templates/${encodeURIComponent(id)}`),
   adminGetOfferTemplatePdf: (id) => fetch(`${BASE_URL}/admin/offer-templates/${encodeURIComponent(id)}/pdf`, { credentials: 'include' }),
+  adminLoadApprovedOfferTemplate: () => request('/admin/offer-templates/load-approved', { method: 'POST' }),
   adminUploadOfferTemplate: (formData) => request('/admin/offer-templates/upload', { method: 'POST', body: formData }),
   adminUpdateOfferTemplate: (id, payload) => request(`/admin/offer-templates/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }),
   adminPreviewOfferTemplate: (id, payload) => fetch(`${BASE_URL}/admin/offer-templates/${encodeURIComponent(id)}/preview`, {
