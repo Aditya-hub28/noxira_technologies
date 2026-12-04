@@ -332,7 +332,7 @@ export default function AdminProgramsPage({ isSuperAdmin = false }) {
                 <tr>
                   <th className="px-5 py-3.5">Code</th>
                   <th className="px-5 py-3.5">Title & Category</th>
-                  <th className="px-5 py-3.5">Content Status</th>
+                  <th className="px-5 py-3.5">Card Content</th>
                   <th className="px-5 py-3.5">Fee / Duration</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
@@ -340,9 +340,6 @@ export default function AdminProgramsPage({ isSuperAdmin = false }) {
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
                 {filteredPrograms.map(p => {
-                  const hasSyllabus = Array.isArray(p.syllabus) && p.syllabus.length > 0;
-                  const hasTasks = Array.isArray(p.tasks) && p.tasks.length > 0;
-                  const hasMaterials = Array.isArray(p.learningMaterials) && p.learningMaterials.length > 0;
 
                   return (
                     <tr key={p.code} className="hover:bg-slate-50/80 transition">
@@ -364,27 +361,14 @@ export default function AdminProgramsPage({ isSuperAdmin = false }) {
                         <div className="text-[10px] text-slate-400">{p.category || 'Unassigned'}</div>
                       </td>
                       <td className="px-5 py-3.5 text-[11px]">
-                        {hasSyllabus || hasTasks || hasMaterials ? (
-                          <div className="space-y-0.5">
-                            {hasSyllabus && (
-                              <span className="inline-block bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded text-[10px] mr-1">
-                                {p.syllabus.length} Syllabus items
-                              </span>
-                            )}
-                            {hasTasks && (
-                              <span className="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded text-[10px] mr-1">
-                                {p.tasks.length} Tasks
-                              </span>
-                            )}
-                            {hasMaterials && (
-                              <span className="inline-block bg-violet-50 text-violet-700 px-1.5 py-0.5 rounded text-[10px]">
-                                {p.learningMaterials.length} Learning materials
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 italic text-[11px]">Unpublished</span>
-                        )}
+                        <div className="space-y-0.5">
+                          <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] mr-1 ${p.description ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                            {p.description ? 'Description added' : 'No description'}
+                          </span>
+                          <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] ${p.imageUpdatedAt ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                            {p.imageUpdatedAt ? 'Photo added' : 'No photo'}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-5 py-3.5 text-[11px] text-slate-600">
                         {p.feeInr != null ? `₹${p.feeInr}` : '—'} / {p.durationWeeks != null ? `${p.durationWeeks}w` : '—'}
