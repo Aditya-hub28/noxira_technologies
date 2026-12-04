@@ -177,6 +177,8 @@ export default function AdminProgramsPage() {
       };
 
       if (isCreating) {
+        const typedCode = formData.code.trim().toUpperCase();
+        if (typedCode) payload.code = typedCode;
         const res = await api.adminCreateProgram(payload);
         if (newImage) {
           const img = await api.adminSetProgramImage(res.program.code, newImage);
@@ -405,7 +407,7 @@ export default function AdminProgramsPage() {
                   {isCreating ? 'Create New Programme' : `Edit Programme: ${editingProgram?.code}`}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Title, category, description and seats. The programme code is made from the title.
+                  Title, category, description and seats. Type a programme code, or leave it empty to make one from the title.
                 </p>
               </div>
               <button
@@ -439,6 +441,26 @@ export default function AdminProgramsPage() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">
+                  Programme Code
+                </label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  disabled={!isCreating}
+                  placeholder="e.g. DEV-01 (optional, made from the title if empty)"
+                  value={isCreating ? formData.code : (editingProgram ? editingProgram.code : '')}
+                  onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs uppercase disabled:bg-slate-100 disabled:text-slate-500"
+                />
+                <span className="text-[10px] text-slate-400">
+                  {isCreating
+                    ? 'Letters, numbers and hyphens, 2 to 40 characters. Must be new. It cannot be changed later.'
+                    : 'Programme codes are permanent and cannot be changed.'}
+                </span>
               </div>
 
               <div>

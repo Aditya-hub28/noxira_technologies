@@ -43,6 +43,14 @@ assert(slugProgramCode('x'.repeat(80)).length <= 40);
     assert.strictEqual(c.data.program.code, 'AI-ENG', 'explicit catalogue code still works');
     assert.strictEqual((await call('', 'POST', { code: 'AI-ENG', title: 'Again' })).status, 409);
 
+    const bad = await call('', 'POST', { code: 'bad code!', title: 'Whatever' });
+    assert.strictEqual(bad.status, 400); assert(/letters, numbers/.test(bad.data.message));
+    assert.strictEqual((await call('', 'POST', { code: 'A', title: 'Whatever' })).status, 400, 'too short');
+    assert.strictEqual((await call('', 'POST', { code: '-DEV', title: 'Whatever' })).status, 400, 'leading hyphen');
+    const typed = await call('', 'POST', { code: 'dev-01', title: 'Typed Code Programme' });
+    assert.strictEqual(typed.status, 201); assert.strictEqual(typed.data.program.code, 'DEV-01');
+    assert.strictEqual((await call('', 'POST', { code: 'DEV-01', title: 'Other' })).status, 409, 'typed code must be unique');
+
     // Editing from the simplified form must not wipe hidden fields (syllabus, dates).
     await Program.updateOne({ code: 'AI-ENG' }, { $set: { syllabus: ['M1'], tasks: ['T1'], learningMaterials: ['L1'], startDate: new Date('2026-12-10T12:00:00+05:30') } });
     const e = await call('/AI-ENG', 'PATCH', { title: 'Applied AI Engineering', category: 'AI & Data Science', description: 'x', durationWeeks: 4, feeInr: 149, seats: 40, isActive: true });

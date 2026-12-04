@@ -94,6 +94,12 @@ async function adminCreateProgram(req, res, next) {
     let cleanCode;
     if (typeof code === 'string' && code.trim()) {
       cleanCode = code.trim().toUpperCase();
+      if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(cleanCode) || cleanCode.length < 2 || cleanCode.length > 40) {
+        return res.status(400).json({
+          success: false,
+          message: 'Code must be 2 to 40 characters: letters, numbers and single hyphens only (for example DEV-01).'
+        });
+      }
       const existing = await Program.findOne({ code: cleanCode });
       if (existing) {
         return res.status(409).json({
