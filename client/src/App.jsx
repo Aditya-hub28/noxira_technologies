@@ -56,7 +56,13 @@ function ProgrammeListingRedirect() {
 function AdminConsole({ admin, onLogout, onSelfUpdated }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [adminTab, setAdminTab] = useState('dashboard');
+  const [adminTab, setAdminTabState] = useState(() => {
+    try { return localStorage.getItem('nx-admin-tab') || 'dashboard'; } catch (e) { return 'dashboard'; }
+  });
+  const setAdminTab = (id) => {
+    setAdminTabState(id);
+    try { localStorage.setItem('nx-admin-tab', id); } catch (e) { /* ignore */ }
+  };
 
   const tabs = [
     { id: 'dashboard', label: 'Overview', icon: ShieldCheck },
@@ -77,6 +83,9 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
     { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart },
     { id: 'team', label: 'Team', icon: Users, superOnly: true }
   ].filter((t) => !t.superOnly || admin.role === 'SUPER_ADMIN');
+  useEffect(() => {
+    if (!tabs.some((t) => t.id === adminTab)) setAdminTabState('dashboard');
+  }, [adminTab, admin.role]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
