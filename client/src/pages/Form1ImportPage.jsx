@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import BatchSelect from '../components/admin/BatchSelect';
 import {
   Upload,
   FileSpreadsheet,
@@ -359,14 +360,7 @@ export default function Form1ImportPage({ onNavigateToApplications }) {
               <label className="text-xs font-semibold text-slate-700 block mb-1">
                 Intake Batch Identifier <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
-                placeholder="e.g. BATCH-2026-Q4 or NOX-COHORT-01"
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value.toUpperCase())}
-                className="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 font-mono uppercase"
-                required
-              />
+              <BatchSelect value={batchId} onChange={setBatchId} />
               <span className="text-[11px] text-slate-400 mt-1 block">
                 Batch ID is mandatory. Never silently assigned. All imported candidates are registered under this cohort.
               </span>

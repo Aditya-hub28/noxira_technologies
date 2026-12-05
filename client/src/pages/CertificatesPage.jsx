@@ -25,6 +25,7 @@ export default function CertificatesPage({ onNavigateToVerify }) {
     setLoading(true);
     try {
       let query = `limit=100`;
+      if (batchId) query += `&batchId=${encodeURIComponent(batchId)}`;
       if (statusFilter) query += `&status=${statusFilter}`;
       if (search) query += `&search=${encodeURIComponent(search)}`;
 

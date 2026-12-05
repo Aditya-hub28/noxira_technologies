@@ -116,11 +116,12 @@ exports.suggestCertificateDates = async (req, res, next) => {
  */
 exports.getCertificates = async (req, res, next) => {
   try {
-    const { status, programCode, search, emailStatus, page = 1, limit = 50 } = req.query;
+    const { status, programCode, batchId, search, emailStatus, page = 1, limit = 50 } = req.query;
 
     const query = {};
     if (status) query.status = status;
     if (programCode) query.programCode = programCode.toUpperCase();
+    if (batchId) query.batchId = batchId.trim().toUpperCase();
 
     // emailStatus=unsent: only certificates with NO delivery job yet, so the
     // Email Distribution queue modal never re-lists an already queued/sent cert.

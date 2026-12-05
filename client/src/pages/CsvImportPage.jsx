@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../services/api';
+import BatchSelect from '../components/admin/BatchSelect';
 import { Upload, CheckCircle2, AlertTriangle, XCircle, ArrowRight, Check } from 'lucide-react';
 
 export default function CsvImportPage({ onImportSuccess }) {
@@ -124,12 +125,7 @@ export default function CsvImportPage({ onImportSuccess }) {
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                 Target Batch ID *
               </label>
-              <input
-                type="text"
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-amber-500"
-              />
+              <BatchSelect value={batchId} onChange={setBatchId} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 bg-white" />
             </div>
           </div>
 

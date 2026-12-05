@@ -18,7 +18,7 @@ import {
   Info
 } from 'lucide-react';
 
-export default function AdminApplicationsPage() {
+export default function AdminApplicationsPage({ initialBatchId = '' }) {
   const [applications, setApplications] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 20, pages: 1 });
   const [loading, setLoading] = useState(true);
@@ -27,7 +27,7 @@ export default function AdminApplicationsPage() {
   // Filters
   const [statusFilter, setStatusFilter] = useState('');
   const [programFilter, setProgramFilter] = useState('');
-  const [batchFilter, setBatchFilter] = useState('');
+  const [batchFilter, setBatchFilter] = useState(initialBatchId);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Programs for filter dropdown

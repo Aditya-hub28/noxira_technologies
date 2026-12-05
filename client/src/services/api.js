@@ -61,6 +61,11 @@ export const api = {
 
   // Participants & Completion
   getParticipants: (params = '') => request(`/participants?${params}`),
+  getAdminBatches: () => request('/admin/batches'),
+  adminCreateBatch: (payload) => request('/admin/batches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
+  adminListOfferMail: (batchId) => request(`/admin/applications/offer-mail${batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''}`),
+  getSubmissions: (params = '') => request(`/intake/submissions${params}`),
+  markSubmissionPayment: (submissionId, payload) => request(`/intake/submissions/${encodeURIComponent(submissionId)}/payment`, { method: 'PATCH', body: JSON.stringify(payload) }),
   updateCompletion: (id, payload) => request(`/participants/${id}/completion`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
   // Templates
@@ -120,6 +125,7 @@ export const api = {
   adminUpdateApplicationStatus: (id, payload) => request(`/admin/applications/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: JSON.stringify(payload) }),
   adminBatchReviewApplications: (payload) => request('/admin/applications/batch-review', { method: 'POST', body: JSON.stringify(payload) }),
   adminRenewOfferLink: (id) => request(`/admin/applications/${encodeURIComponent(id)}/renew-offer-link`, { method: 'POST' }),
+  adminBulkOfferQueue: (batchId) => request('/admin/applications/bulk-offer-queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ batchId }) }),
   adminRetryOffer: (id) => request(`/admin/applications/${encodeURIComponent(id)}/retry-offer`, { method: 'POST' }),
   adminCorrectCandidateName: (id, payload) => request(`/admin/applications/${encodeURIComponent(id)}/candidate-name`, { method: 'PATCH', body: JSON.stringify(payload) }),
   adminGetBlockedPreview: (params = '') => request(`/admin/applications/blocked-preview?${params}`),

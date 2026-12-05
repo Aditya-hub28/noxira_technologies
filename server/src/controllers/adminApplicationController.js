@@ -720,3 +720,137 @@ exports.correctCandidateName = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * Bulk queue offer emails for one batch (idempotent).
+ *
+ * Eligible: APPROVED applications in the batch whose letter is GENERATED and
+ * whose mail has never been sent (offerDeliveryState === 'NONE'). Anything
+ * already QUEUED, PROCESSING, PROVIDER_ACCEPTED, DELIVERY_UNKNOWN or SIMULATED
+ * is skipped, so a student whose offer mail was already sent can never be
+ * sent it again - even on a double click or a repeated call. FAILED mail is
+ * not queued here; that stays an explicit per-row resend (retry-offer).
+ * The gate is an atomic findOneAndUpdate on the application, so a concurrent
+ * second call claims nothing.
+ */
+exports.bulkQueueOfferMail = async (req, res, next) => {
+  try {
+    const batchId = String(req.body.batchId || '').trim();
+    if (!batchId) {
+      return res.status(400).json({ success: false, message: 'batchId is required' });
+    }
+
+    const candidates = await Application.find({
+      batchId,
+      status: 'APPROVED',
+      offerState: 'GENERATED',
+      offerDeliveryState: 'NONE'
+    }).select('_id applicationId offerLetterId participantId').lean();
+
+    const queued = [];
+    const skipped = [];
+    for (const app of candidates) {
+      // Atomic gate: only the first caller to flip NONE -> QUEUED proceeds.
+      const claimed = await Application.findOneAndUpdate(
+        { _id: app._id, offerDeliveryState: 'NONE' },
+        { $set: { offerDeliveryState: 'QUEUED' } },
+        { new: true }
+      );
+      if (!claimed) {
+        skipped.push(app.applicationId);
+        continue;
+      }
+
+      let job = await OfferDeliveryJob.findOne({ offerLetterId: app.offerLetterId });
+      if (job) {
+        job.status = 'QUEUED';
+        await job.save();
+      } else {
+        job = await OfferDeliveryJob.create({
+          offerLetterId: app.offerLetterId,
+          applicationId: app.applicationId,
+          recipientEmail: (await Participant.findById(app.participantId).select('email').lean())?.email || '',
+          status: 'QUEUED'
+        });
+        await OfferLetter.updateOne({ _id: app.offerLetterId }, { $set: { deliveryJobId: job._id } });
+      }
+      queued.push({ applicationId: app.applicationId, jobId: job._id });
+    }
+
+    // Process each queued job asynchronously; the atomic claim inside
+    // processOfferDeliveryJob keeps retries and double-clicks safe.
+    for (const q of queued) {
+      setImmediate(() => {
+        offerService.processOfferDeliveryJob(q.jobId).catch((err) => {
+          console.error('[bulk offer mail] job failed', q.applicationId, err.message);
+        });
+      });
+    }
+
+    await AuditLog.create({
+      actorId: req.admin._id,
+      actorType: 'ADMIN',
+      action: 'BULK_QUEUE_OFFER_MAIL',
+      targetEntity: 'APPLICATION',
+      summary: `Bulk offer mail queue for batch ${batchId}: ${queued.length} queued, ${skipped.length} skipped (already queued or sent)`,
+      metadata: { batchId, queued: queued.length, skipped: skipped.length, applicationIds: queued.map((q) => q.applicationId) }
+    });
+
+    res.json({
+      success: true,
+      queued: queued.length,
+      skipped: skipped.length,
+      applicationIds: queued.map((q) => q.applicationId)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Offer-mail delivery monitor for one batch: one row per APPROVED
+ * application with a GENERATED letter, joined to its OfferDeliveryJob
+ * (per-student delivery state, attempts, last error). Read-only.
+ */
+exports.listOfferMail = async (req, res, next) => {
+  try {
+    const batchId = String(req.query.batchId || '').trim();
+    const query = { status: 'APPROVED' };
+    if (batchId) query.batchId = batchId;
+    const apps = await Application.find(query)
+      .select('_id applicationId offerState offerDeliveryState offerLetterId batchId participantId appliedAt')
+      .populate('participantId', 'fullName email')
+      .sort({ appliedAt: -1 })
+      .limit(500)
+      .lean();
+
+    const appIds = apps.map((a) => a.applicationId);
+    const jobs = await OfferDeliveryJob.find({ applicationId: { $in: appIds } }).lean();
+    const jobByApp = Object.fromEntries(jobs.map((j) => [j.applicationId, j]));
+
+    const rows = apps.map((a) => {
+      const job = jobByApp[a.applicationId] || null;
+      return {
+        applicationId: a.applicationId,
+        batchId: a.batchId,
+        fullName: a.participantId ? a.participantId.fullName : 'Applicant',
+        email: a.participantId ? a.participantId.email : '',
+        offerState: a.offerState,
+        offerDeliveryState: a.offerDeliveryState,
+        job: job ? {
+          status: job.status,
+          attempts: job.attempts,
+          maxAttempts: job.maxAttempts,
+          lastAttemptAt: job.lastAttemptAt,
+          lastError: job.lastError || '',
+          claimedAt: job.claimedAt,
+          providerMessageId: job.providerMessageId || ''
+        } : null
+      };
+    });
+
+    res.json({ success: true, count: rows.length, rows });
+  } catch (error) {
+    next(error);
+  }
+};

@@ -70,6 +70,7 @@ app.use('/api/v1/audit', auditRoutes);
 app.use('/api/v1/programs', programRoutes);
 app.use('/api/v1/admin/programs', adminProgramRoutes);
 app.use('/api/v1/admin/applications', adminApplicationRoutes);
+app.use('/api/v1/admin/batches', require('./routes/adminBatchRoutes'));
 app.use('/api/v1/admin/offer-templates', adminOfferTemplateRoutes);
 app.use('/api/v1/admin/lor-templates', adminLorTemplateRoutes);
 app.use('/api/v1/offers', offerDownloadRoutes);
