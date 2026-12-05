@@ -503,8 +503,15 @@ exports.getSubmissions = async (req, res, next) => {
     if (req.query.matchState === 'MATCHED' || req.query.matchState === 'UNMATCHED') {
       filter.matchState = req.query.matchState;
     }
+    // Optional batch scope for the batch-first Payments screen: only
+    // submissions matched to applications of this batch.
+    if (req.query.batchId) {
+      const batchId = req.query.batchId.trim().toUpperCase();
+      const batchApps = await Application.find({ batchId }).select('_id').lean();
+      filter.applicationId = { $in: batchApps.map((a) => a._id) };
+    }
     const submissions = await Submission.find(filter)
-      .populate('applicationId', 'applicationId status programTitle')
+      .populate('applicationId', 'applicationId status programTitle batchId')
       .sort({ createdAt: -1 })
       .limit(500)
       .lean();

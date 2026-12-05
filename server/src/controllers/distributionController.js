@@ -41,10 +41,17 @@ exports.queueBatch = async (req, res, next) => {
 
 exports.listJobs = async (req, res, next) => {
   try {
-    const { status, page = 1, limit = 50 } = req.query;
+    const { status, batchId, page = 1, limit = 50 } = req.query;
 
     const query = {};
     if (status) query.status = status;
+    // Optional batch scope for the batch-first Certificate & LOR Distribution
+    // screen: only jobs for certificates of this batch.
+    if (batchId) {
+      const Certificate = require('../models/Certificate');
+      const batchCerts = await Certificate.find({ batchId: batchId.trim().toUpperCase() }).select('_id').lean();
+      query.certificateId = { $in: batchCerts.map((c) => c._id) };
+    }
 
     const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
     const total = await DeliveryJob.countDocuments(query);
