@@ -62,8 +62,8 @@ export default function OfferMailDistributionPage({ batchId = '' }) {
       {!loading && apps.length === 0 && <div className="text-xs text-slate-500">No approved applications in this batch.</div>}
       <div className="space-y-2.5">
         {apps.map((a) => {
-          const s = a.offerEmailStatus || 'NONE';
-          const canResend = a.offerStatus === 'GENERATED' && s !== 'QUEUED' && s !== 'PROCESSING';
+          const s = a.offerDeliveryState || 'NONE';
+          const canResend = a.offerState === 'GENERATED' && s !== 'QUEUED' && s !== 'PROCESSING';
           return (
             <div key={a._id} className="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center gap-3">
               <div className="flex-1 min-w-0">
@@ -71,7 +71,7 @@ export default function OfferMailDistributionPage({ batchId = '' }) {
                 <div className="text-[11px] text-slate-500">{a.applicationId} · {a.participantId?.email}</div>
                 <div className="flex gap-1.5 mt-1.5 flex-wrap">
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${ST[s] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>Mail: {s}</span>
-                  {a.offerStatus !== 'GENERATED' && (
+                  {a.offerState !== 'GENERATED' && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200">Letter not generated</span>
                   )}
                 </div>

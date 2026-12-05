@@ -47,7 +47,7 @@ exports.listBatches = async (req, res, next) => {
         Application.countDocuments({ batchId }),
         Application.countDocuments({ batchId, status: { $in: ['APPLIED', 'UNDER_REVIEW'] } }),
         Application.countDocuments({ batchId, status: 'APPROVED' }),
-        Application.countDocuments({ batchId, status: 'APPROVED', offerStatus: 'GENERATED' }),
+        Application.countDocuments({ batchId, status: 'APPROVED', offerState: 'GENERATED' }),
         Submission.countDocuments({ ...submissionMatch, paymentState: { $ne: 'VERIFIED' } }),
         Participant.countDocuments({ batchId, completionStatus: 'ELIGIBLE' }),
         Participant.countDocuments({ batchId, completionStatus: 'PENDING' }),

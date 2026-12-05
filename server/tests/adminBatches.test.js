@@ -70,6 +70,7 @@ function mkCertFields(n, participantId, adminId, batchId) {
     batchId, status
   });
   const a1 = await mkApp(1, p1, 'B1', 'APPROVED');
+  await Application.updateOne({ _id: a1._id }, { offerState: 'GENERATED' });
   await mkApp(2, p2, 'B1', 'APPROVED');
   await mkApp(3, p3, 'B1', 'UNDER_REVIEW');
   const a4 = await mkApp(4, p4, 'B2', 'APPROVED');
@@ -113,6 +114,8 @@ function mkCertFields(n, participantId, adminId, batchId) {
     assert.strictEqual(byId.B1.applications, 3);
     assert.strictEqual(byId.B1.awaitingDecision, 1);
     assert.strictEqual(byId.B1.approved, 2);
+    assert.strictEqual(byId.B1.offersGenerated, 1, 'one approved app with GENERATED offer');
+    assert.strictEqual(byId.B2.offersGenerated, 0);
     assert.strictEqual(byId.B1.paymentsAwaitingVerification, 1, 'one unpaid submission in B1');
     assert.strictEqual(byId.B1.certificatesAwaitingEmail, 1, 'B1 cert has no delivery job');
     assert.strictEqual(byId.B2.certificatesAwaitingEmail, 0, 'B2 cert already has a delivery job');

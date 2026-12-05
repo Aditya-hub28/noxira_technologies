@@ -81,11 +81,11 @@ export default function OfferLettersPage({ batchId = '' }) {
                 <div className="font-bold text-sm text-slate-900">{a.participantId?.fullName || 'Applicant'}</div>
                 <div className="text-[11px] text-slate-500">{a.applicationId} · {a.participantId?.email}</div>
                 <div className="flex gap-1.5 mt-1.5 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-50 text-slate-700 border-slate-200">Letter: {a.offerStatus || 'NONE'}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-50 text-slate-700 border-slate-200">Letter: {a.offerState || 'NONE'}</span>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${TONES[ex.tone]}`}>{ex.text}</span>
                 </div>
               </div>
-              <button onClick={() => renew(a)} disabled={busy === a.applicationId || a.offerStatus !== 'GENERATED'}
+              <button onClick={() => renew(a)} disabled={busy === a.applicationId || a.offerState !== 'GENERATED'}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white disabled:opacity-30 disabled:cursor-not-allowed shrink-0">
                 <RefreshCw className="w-3 h-3" /> {busy === a.applicationId ? 'Renewing...' : 'Renew'}
               </button>
