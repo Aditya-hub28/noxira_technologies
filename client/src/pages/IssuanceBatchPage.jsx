@@ -15,6 +15,8 @@ export default function IssuanceBatchPage({ onBatchSuccess }) {
     startDate: '',
     endDate: ''
   });
+  // Once the admin edits a date by hand, prefill stops overwriting it.
+  const [datesEdited, setDatesEdited] = useState(false);
 
   const loadEligible = async () => {
     setLoading(true);
@@ -37,6 +39,19 @@ export default function IssuanceBatchPage({ onBatchSuccess }) {
       }
       setGateStatus(gate);
       setSelectedIds(list.filter(p => gate[p._id] && gate[p._id].eligible).map(p => p._id));
+
+      // Prefill the certificate range for the whole batch: offer letter start
+      // date, same day next month. Admin can still edit both fields.
+      if (list.length > 0) {
+        try {
+          const sug = await api.getSuggestedCertificateDates(list.map(p => p._id));
+          if (sug.common) {
+            setOverrideDates(prev => (datesEdited ? prev : sug.common));
+          }
+        } catch (serr) {
+          console.error('Failed to load suggested certificate dates:', serr);
+        }
+      }
     } catch (err) {
       console.error('Failed to load eligible candidates:', err);
     } finally {
@@ -67,6 +82,10 @@ export default function IssuanceBatchPage({ onBatchSuccess }) {
 
   const handleAuthorizeIssuance = async () => {
     if (selectedIds.length === 0) return;
+    if (!overrideDates.startDate || !overrideDates.endDate) {
+      setError('Certificate dates are required: enter both start and end dates for the batch.');
+      return;
+    }
 
     setIssuing(true);
     setError('');
@@ -75,15 +94,12 @@ export default function IssuanceBatchPage({ onBatchSuccess }) {
     try {
       const payload = {
         participantIds: selectedIds,
-        idempotencyKey: `batch-${Date.now()}`
+        idempotencyKey: `batch-${Date.now()}`,
+        overrideDates: {
+          startDate: overrideDates.startDate,
+          endDate: overrideDates.endDate
+        }
       };
-
-      if (overrideDates.startDate && overrideDates.endDate) {
-        payload.overrideDates = {
-          startDate: new Date(overrideDates.startDate),
-          endDate: new Date(overrideDates.endDate)
-        };
-      }
 
       const res = await api.issueBatch(payload);
       setBatchResult(res.results);
@@ -166,9 +182,33 @@ export default function IssuanceBatchPage({ onBatchSuccess }) {
           </button>
         </div>
 
+        <div className="flex flex-col gap-1">
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            Certificate dates (whole batch)
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={overrideDates.startDate}
+              onChange={e => { setDatesEdited(true); setOverrideDates({ ...overrideDates, startDate: e.target.value }); }}
+              className="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-800"
+            />
+            <span className="text-xs text-slate-400">to</span>
+            <input
+              type="date"
+              value={overrideDates.endDate}
+              onChange={e => { setDatesEdited(true); setOverrideDates({ ...overrideDates, endDate: e.target.value }); }}
+              className="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-800"
+            />
+          </div>
+          <p className="text-[10px] text-slate-400">
+            Prefilled from the offer letter start date (+1 month). Every certificate in this batch shows this range.
+          </p>
+        </div>
+
         <button
           onClick={handleAuthorizeIssuance}
-          disabled={issuing || selectedIds.length === 0}
+          disabled={issuing || selectedIds.length === 0 || !overrideDates.startDate || !overrideDates.endDate}
           className="w-full sm:w-auto px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold shadow-sm transition disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Award className="w-4 h-4 text-amber-400" />

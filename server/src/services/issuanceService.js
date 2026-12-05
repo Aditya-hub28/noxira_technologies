@@ -1,11 +1,12 @@
 const crypto = require('crypto');
 const Certificate = require('../models/Certificate');
 const Participant = require('../models/Participant');
-const Program = require('../models/Program');
+const OfferLetter = require('../models/OfferLetter');
 const Template = require('../models/Template');
 const AuditLog = require('../models/AuditLog');
 const { checkReleaseEligibility } = require('./releaseGateService');
 const { generate128BitToken } = require('./qrService');
+const { istDay, toNoonIst } = require('./offerStartDate');
 const { generateCertificatePdf } = require('./pdfService');
 const { saveCertificateFile } = require('./storageService');
 
@@ -37,6 +38,59 @@ async function generateNextCertificateNumber(programCode) {
   }
   
   return candidate;
+}
+
+// Same day-of-month in the next month, stored at 12:00 IST like offer dates,
+// so 10 Dec 2026 -> 10 Jan 2027 and 1 Dec -> 1 Jan. Clamped to the month's last day.
+function sameDayNextMonth(startDate) {
+  const { y, m, d } = istDay(startDate);
+  const ny = m === 12 ? y + 1 : y;
+  const nm = m === 12 ? 1 : m + 1;
+  const dim = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return toNoonIst(ny, nm, Math.min(d, dim));
+}
+
+// Normalize an admin-entered date (Date or 'YYYY-MM-DD') to 12:00 IST on its
+// IST calendar day, so it prints as the same day everywhere.
+function toIstCalendarDay(value) {
+  const d = value instanceof Date ? value : new Date(`${String(value).trim()}T12:00:00+05:30`);
+  if (Number.isNaN(d.getTime())) throw new Error('Invalid certificate date.');
+  const { y, m, d: day } = istDay(d);
+  return toNoonIst(y, m, day);
+}
+
+// Certificate dates rule: one range per batch. Start = the offer letter start
+// date (the cohort 1st/10th/20th), end = the same day next month. Dates typed
+// at Batch Issuance win. Never falls back to the programme record's default
+// dates - those are just its creation time and produced "Conducted on <day>".
+async function resolveCertificateDates(participant, overrideDates) {
+  const oStart = overrideDates?.startDate;
+  const oEnd = overrideDates?.endDate;
+  if ((oStart && !oEnd) || (!oStart && oEnd)) {
+    throw new Error('Certificate dates must be given as a pair: both start and end.');
+  }
+
+  let startDate;
+  let endDate;
+  if (oStart && oEnd) {
+    startDate = toIstCalendarDay(oStart);
+    endDate = toIstCalendarDay(oEnd);
+  } else {
+    const offer = await OfferLetter.findOne({
+      participantId: participant._id,
+      'programSnapshot.startDate': { $ne: null }
+    }).sort({ issuedAt: -1 }).lean();
+    if (!offer) {
+      throw new Error('Certificate dates are required: enter start and end dates at Batch Issuance (no offer letter start date found for this participant).');
+    }
+    startDate = toIstCalendarDay(offer.programSnapshot.startDate);
+    endDate = sameDayNextMonth(startDate);
+  }
+
+  if (!(endDate > startDate)) {
+    throw new Error('Certificate end date must be after the start date.');
+  }
+  return { startDate, endDate };
 }
 
 /**
@@ -85,15 +139,8 @@ async function issueCertificateForParticipant({
   }
 
   // 4. Resolve dates & template
-  const program = await Program.findOne({ code: participant.programCode });
-  const startDate = overrideDates?.startDate || program?.defaultStartDate || new Date();
-  const endDate = overrideDates?.endDate || program?.defaultEndDate || new Date();
+  const { startDate, endDate } = await resolveCertificateDates(participant, overrideDates);
   const issueDate = new Date();
-
-  // Validate dates: same-day allowed, but end date cannot precede start date
-  if (new Date(endDate) < new Date(startDate)) {
-    throw new Error('Program end date cannot precede start date');
-  }
 
   const template = await Template.findOne({ isActive: true }) || {
     signatory: { name: 'Aditya Jha', title: 'Managing Director & Lead Architect' },
@@ -212,5 +259,7 @@ async function issueCertificateForParticipant({
 
 module.exports = {
   issueCertificateForParticipant,
-  computeAwardKey
+  computeAwardKey,
+  resolveCertificateDates,
+  sameDayNextMonth
 };

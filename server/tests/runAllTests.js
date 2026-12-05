@@ -20,6 +20,13 @@ const { getPublicSettings, getAdminGoogleForm1, updateGoogleForm1, validateGoogl
 
 const { generateCertificatePdf } = require('../src/services/pdfService');
 const { issueCertificateForParticipant } = require('../src/services/issuanceService');
+
+// Certificate dates are mandatory at issuance (no silent fallback). Tests that
+// mint certificates pass an explicit one-month range.
+const TEST_CERT_DATES = {
+  startDate: new Date('2026-10-01T12:00:00+05:30'),
+  endDate: new Date('2026-11-01T12:00:00+05:30')
+};
 const { generate128BitToken } = require('../src/services/qrService');
 const { recoverStaleProcessingJobs } = require('../src/services/emailService');
 const { validateEnv } = require('../src/config/env');
@@ -297,7 +304,8 @@ async function runTestSuite() {
 
     const res = await issueCertificateForParticipant({
       participantId: p._id,
-      adminId: admin._id
+      adminId: admin._id,
+      overrideDates: TEST_CERT_DATES
     });
 
     assert.strictEqual(res.certificate.status, 'ISSUED');
@@ -4301,7 +4309,7 @@ async function runTestSuite() {
     });
     const tryIssue = async (participant) => {
       try {
-        return { ok: true, res: await issueCertificateForParticipant({ participantId: participant._id, adminId: admin._id }) };
+        return { ok: true, res: await issueCertificateForParticipant({ participantId: participant._id, adminId: admin._id, overrideDates: TEST_CERT_DATES }) };
       } catch (err) {
         return { ok: false, error: err.message };
       }
@@ -4359,8 +4367,8 @@ async function runTestSuite() {
     const pRace = await mkParticipant('M9 Race', 'm9.race@example.com');
     await mkSubmission('RACE', 'm9.race@example.com', { paymentState: 'VERIFIED', reviewStatus: 'PASSED' });
     await Promise.all([
-      issueCertificateForParticipant({ participantId: pRace._id, adminId: admin._id }).catch(() => null),
-      issueCertificateForParticipant({ participantId: pRace._id, adminId: admin._id }).catch(() => null)
+      issueCertificateForParticipant({ participantId: pRace._id, adminId: admin._id, overrideDates: TEST_CERT_DATES }).catch(() => null),
+      issueCertificateForParticipant({ participantId: pRace._id, adminId: admin._id, overrideDates: TEST_CERT_DATES }).catch(() => null)
     ]);
     const raceCerts = await Certificate.countDocuments({ participantId: pRace._id, status: 'ISSUED' });
     assert.strictEqual(raceCerts, 1, 'Concurrent release mints exactly one certificate');
@@ -4378,7 +4386,7 @@ async function runTestSuite() {
     //    to the SAME participant + programme and carries the gate evidence forward
     const pReplace = await mkParticipant('M9 Replace', 'm9.replace@example.com');
     const repSub = await mkSubmission('REPL', 'm9.replace@example.com', { paymentState: 'VERIFIED', reviewStatus: 'PASSED' });
-    const issued = await issueCertificateForParticipant({ participantId: pReplace._id, adminId: admin._id });
+    const issued = await issueCertificateForParticipant({ participantId: pReplace._id, adminId: admin._id, overrideDates: TEST_CERT_DATES });
     const mockReplace = mockReqRes({
       params: { id: String(issued.certificate._id) },
       body: { reason: 'Name spelling corrected', correctedName: 'M9 Replace Corrected' },
