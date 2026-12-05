@@ -791,10 +791,10 @@ export default function AdminApplicationsPage({ initialBatchId = '' }) {
                   <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900 space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      Email Dispatch Active (Custom Template)
+                      Offer Letter Generation Active (Custom Template)
                     </div>
                     <p className="text-[11px] text-emerald-800">
-                      An official offer email with the generated PDF attached and a 72-hour private download link will be dispatched immediately to <strong>{actionModal.app.participantId?.email}</strong>.
+                      Approving generates the offer letter for <strong>{actionModal.app.participantId?.email}</strong>. No email is sent on approval - the offer email goes out later from Offer Mail Distribution.
                     </p>
                   </div>
                 ) : (
@@ -838,10 +838,10 @@ export default function AdminApplicationsPage({ initialBatchId = '' }) {
                   <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900 space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      Email Dispatch Active (Custom Template)
+                      Offer Letter Generation Active (Custom Template)
                     </div>
                     <p className="text-[11px] text-emerald-800">
-                      Official offer emails with attached PDFs and 72-hour private download links will be queued and dispatched to all <strong>{actionModal.ids.length}</strong> recipients.
+                      Approving generates offer letters for all <strong>{actionModal.ids.length}</strong> recipients. No emails are sent on approval - offer emails go out later from Offer Mail Distribution.
                     </p>
                   </div>
                 ) : (
