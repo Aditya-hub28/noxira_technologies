@@ -8,7 +8,7 @@
     "dev": "nodemon src/index.js",
     "seed:admin": "node src/scripts/seedAdmin.js",
     "seed:demo": "node src/scripts/seedDemoData.js",
-    "test": "node tests/runAllTests.js && node tests/r2Storage.test.js && node tests/r2TemplateStorage.test.js && node tests/mailSummary.test.js && node tests/adminTeam.test.js && node tests/offerStartDate.test.js && node tests/programCreate.test.js && node tests/loadRepoTemplates.test.js && node tests/emailDistributionFilter.test.js && node tests/certificateDates.test.js && node tests/adminBatches.test.js && node tests/bulkOfferQueue.test.js",
+    "test": "node tests/runAllTests.js && node tests/r2Storage.test.js && node tests/r2TemplateStorage.test.js && node tests/mailSummary.test.js && node tests/adminTeam.test.js && node tests/offerStartDate.test.js && node tests/programCreate.test.js && node tests/loadRepoTemplates.test.js && node tests/emailDistributionFilter.test.js && node tests/certificateDates.test.js && node tests/adminBatches.test.js && node tests/bulkOfferQueue.test.js && node tests/approveNoMail.test.js",
     "test:approved-offer": "node tests/approvedOfferTemplate.test.js",
     "test:reviews": "node tests/reviewModeration.test.js",
     "test:lor": "node tests/lorStudio.test.js && node tests/lorLetter.test.js"

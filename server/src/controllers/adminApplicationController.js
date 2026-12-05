@@ -224,11 +224,10 @@ exports.updateApplicationStatus = async (req, res, next) => {
     let offerResult = null;
     if (status === 'APPROVED') {
       try {
+        // Generate the offer letter only. The offer EMAIL is never sent here:
+        // it goes out only from Offer Mail Distribution (bulk queue or an
+        // explicit per-row resend), so approval alone never mails a student.
         offerResult = await offerService.generateOfferForApplication(updatedApp.applicationId);
-        if (offerResult && offerResult.deliveryJob && !offerResult.isSample) {
-          // Process delivery job asynchronously or inline
-          await offerService.processOfferDeliveryJob(offerResult.deliveryJob._id);
-        }
       } catch (genErr) {
         console.error(`[OFFER_GEN_ERROR] For application ${updatedApp.applicationId}:`, genErr);
       }
@@ -348,13 +347,11 @@ exports.batchReviewApplications = async (req, res, next) => {
           continue;
         }
 
-        // Trigger offer if approved
+        // Generate the offer letter if approved. The offer EMAIL is never
+        // sent here: it goes out only from Offer Mail Distribution.
         if (targetStatus === 'APPROVED') {
           try {
-            const offerRes = await offerService.generateOfferForApplication(updated.applicationId);
-            if (offerRes && offerRes.deliveryJob && !offerRes.isSample) {
-              await offerService.processOfferDeliveryJob(offerRes.deliveryJob._id);
-            }
+            await offerService.generateOfferForApplication(updated.applicationId);
           } catch (offerErr) {
             console.error(`[BATCH_OFFER_ERR] ${cleanId}:`, offerErr.message);
           }
@@ -740,31 +737,50 @@ exports.bulkQueueOfferMail = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'batchId is required' });
     }
 
+    // Eligible: never sent (NONE) or generated but not yet sent (QUEUED -
+    // approval queues the letter's delivery job without sending it). Anything
+    // already PROCESSING, PROVIDER_ACCEPTED, DELIVERY_UNKNOWN, SIMULATED or
+    // FAILED is never touched here, so a student whose offer mail was sent is
+    // never sent it again - even on a double click or a repeated call.
     const candidates = await Application.find({
       batchId,
       status: 'APPROVED',
       offerState: 'GENERATED',
-      offerDeliveryState: 'NONE'
-    }).select('_id applicationId offerLetterId participantId').lean();
+      offerDeliveryState: { $in: ['NONE', 'QUEUED'] }
+    }).select('_id applicationId offerLetterId participantId offerDeliveryState').lean();
 
     const queued = [];
     const skipped = [];
     for (const app of candidates) {
-      // Atomic gate: only the first caller to flip NONE -> QUEUED proceeds.
-      const claimed = await Application.findOneAndUpdate(
-        { _id: app._id, offerDeliveryState: 'NONE' },
-        { $set: { offerDeliveryState: 'QUEUED' } },
-        { new: true }
-      );
-      if (!claimed) {
-        skipped.push(app.applicationId);
-        continue;
+      // A job that was already sent, is in flight, or FAILED (explicit per-row
+      // resend only) is skipped before any state changes.
+      let job = await OfferDeliveryJob.findOne({ offerLetterId: app.offerLetterId });
+      if (job && job.status !== 'QUEUED') {
+        if (['PROVIDER_ACCEPTED', 'DELIVERY_UNKNOWN', 'SIMULATED', 'PROCESSING', 'FAILED'].includes(job.status)) {
+          skipped.push(app.applicationId);
+          continue;
+        }
       }
 
-      let job = await OfferDeliveryJob.findOne({ offerLetterId: app.offerLetterId });
+      // For NONE, claim atomically so a concurrent call skips. For QUEUED the
+      // atomic claim inside processOfferDeliveryJob does the same at send time.
+      if (app.offerDeliveryState === 'NONE') {
+        const claimed = await Application.findOneAndUpdate(
+          { _id: app._id, offerDeliveryState: 'NONE' },
+          { $set: { offerDeliveryState: 'QUEUED' } },
+          { new: true }
+        );
+        if (!claimed) {
+          skipped.push(app.applicationId);
+          continue;
+        }
+      }
+
       if (job) {
-        job.status = 'QUEUED';
-        await job.save();
+        if (job.status !== 'QUEUED') {
+          job.status = 'QUEUED';
+          await job.save();
+        }
       } else {
         job = await OfferDeliveryJob.create({
           offerLetterId: app.offerLetterId,

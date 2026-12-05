@@ -48,7 +48,7 @@ const req = (body) => ({ body, admin: { _id: new mongoose.Types.ObjectId(), full
   const m1 = await mk(1, 'GENERATED', 'NONE');               // eligible
   const m2 = await mk(2, 'GENERATED', 'NONE');               // eligible
   await mk(3, 'GENERATED', 'PROVIDER_ACCEPTED');             // already sent - must never be queued
-  await mk(4, 'GENERATED', 'QUEUED');                        // already queued - skip
+  await mk(4, 'GENERATED', 'QUEUED');                        // generated, not yet sent - eligible
   await mk(5, 'GENERATED', 'FAILED');                        // failed - bulk must not touch
   await mk(6, 'GENERATED', 'DELIVERY_UNKNOWN');              // sent, unknown - never re-send
   await mk(7, 'NONE', 'NONE');                               // letter not generated - skip
@@ -62,8 +62,9 @@ const req = (body) => ({ body, admin: { _id: new mongoose.Types.ObjectId(), full
   let res = mockRes();
   await ctrl.bulkQueueOfferMail(req({ batchId: B }), res, (e) => { throw e; });
   assert.strictEqual(res.data.success, true);
-  assert.strictEqual(res.data.queued, 2, 'only the two NONE apps queued');
-  assert.deepStrictEqual(res.data.applicationIds.sort(), ['NOX-APP-B1', 'NOX-APP-B2']);
+  assert.strictEqual(res.data.queued, 2, 'NONE and generated-but-unsent QUEUED apps queued; B2 skipped: its job was already sent');
+  assert.deepStrictEqual(res.data.applicationIds.sort(), ['NOX-APP-B1', 'NOX-APP-B4']);
+  assert.strictEqual(res.data.skipped, 1);
 
   // Second call (double click / retry): nothing requeued
   res = mockRes();
@@ -74,9 +75,11 @@ const req = (body) => ({ body, admin: { _id: new mongoose.Types.ObjectId(), full
   const st = async (n) => (await Application.findOne({ applicationId: `NOX-APP-B${n}` }).lean()).offerDeliveryState;
   const SENT_STATES = ['QUEUED', 'PROCESSING', 'PROVIDER_ACCEPTED', 'SIMULATED', 'DELIVERY_UNKNOWN'];
   assert.ok(SENT_STATES.includes(await st(1)), 'm1 claimed (never NONE again)');
-  assert.ok(SENT_STATES.includes(await st(2)), 'm2 claimed: app gate wins even if job looked sent');
+  assert.strictEqual(await st(2), 'NONE', 'm2 untouched: job already sent wins over app state');
+  const j2 = await OfferDeliveryJob.findOne({ offerLetterId: m2.letter._id }).lean();
+  assert.strictEqual(j2.status, 'PROVIDER_ACCEPTED', 'm2 job never requeued');
   assert.strictEqual(await st(3), 'PROVIDER_ACCEPTED');
-  assert.strictEqual(await st(4), 'QUEUED');
+  assert.ok(SENT_STATES.includes(await st(4)), 'm4 claimed (was generated-but-unsent)');
   assert.strictEqual(await st(5), 'FAILED', 'FAILED untouched by bulk');
   assert.strictEqual(await st(6), 'DELIVERY_UNKNOWN');
   assert.strictEqual(await st(7), 'NONE');

@@ -40,11 +40,12 @@ export default function OfferMailDistributionPage({ batchId = '' }) {
 
   const q = search.trim().toLowerCase();
   const visible = rows.filter((r) => !q || r.fullName.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.applicationId.toLowerCase().includes(q));
-  const eligible = rows.filter((r) => r.offerState === 'GENERATED' && (r.offerDeliveryState || 'NONE') === 'NONE');
+  // Eligible for bulk: letter generated and mail never sent (NONE) or generated-but-not-yet-sent (QUEUED).
+  const eligible = rows.filter((r) => r.offerState === 'GENERATED' && ['NONE', 'QUEUED'].includes(r.offerDeliveryState || 'NONE'));
 
   const bulkQueue = async () => {
     if (!eligible.length) return;
-    if (!window.confirm(`Queue offer mails for ${eligible.length} student(s) in this batch who have never been sent one? Students already sent or queued are skipped automatically.`)) return;
+    if (!window.confirm(`Send offer mails to ${eligible.length} student(s) in this batch whose mail has not gone out yet? Students already sent are skipped automatically.`)) return;
     setBusy('bulk'); setNote(''); setError('');
     try {
       const res = await api.adminBulkOfferQueue(batchId);
@@ -76,7 +77,7 @@ export default function OfferMailDistributionPage({ batchId = '' }) {
           className="mb-4 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600 disabled:opacity-50"
         >
           <Layers className="w-4 h-4" />
-          {busy === 'bulk' ? 'Queueing...' : `Approve & queue offer mails for ${eligible.length} eligible student(s)`}
+          {busy === 'bulk' ? 'Sending...' : `Approve & send offer mails for ${eligible.length} eligible student(s)`}
         </button>
       )}
       <form onSubmit={(e) => e.preventDefault()} className="relative mb-4">
