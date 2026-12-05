@@ -15,7 +15,10 @@ import {
   UserCheck,
   FileText,
   Settings as SettingsIcon,
-  MessageSquareHeart
+  MessageSquareHeart,
+  Layers,
+  Menu,
+  X
 } from 'lucide-react';
 
 import PublicLayout from './components/PublicLayout';
@@ -46,6 +49,8 @@ import AuditLogsPage from './pages/AuditLogsPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 import AdminReviewsPage from './pages/AdminReviewsPage';
 import AdminTeamPage from './pages/AdminTeamPage';
+import AllBatchesPage from './pages/AllBatchesPage';
+import BatchGate from './components/admin/BatchGate';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
 
 function ProgrammeListingRedirect() {
@@ -59,30 +64,45 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
   const [adminTab, setAdminTabState] = useState(() => {
     try { return localStorage.getItem('nx-admin-tab') || 'dashboard'; } catch (e) { return 'dashboard'; }
   });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [batchPreset, setBatchPreset] = useState(null);
   const setAdminTab = (id) => {
+    setBatchPreset(null);
     setAdminTabState(id);
+    setDrawerOpen(false);
     try { localStorage.setItem('nx-admin-tab', id); } catch (e) { /* ignore */ }
   };
+  // Deep link from a batch card: open the section pre-scoped to that batch.
+  const openSection = (id, batchId) => {
+    setBatchPreset({ tab: id, batchId });
+    setAdminTabState(id);
+    setDrawerOpen(false);
+    try { localStorage.setItem('nx-admin-tab', id); } catch (e) { /* ignore */ }
+  };
+  const presetFor = (id) => (batchPreset && batchPreset.tab === id ? batchPreset.batchId : '');
 
-  const tabs = [
-    { id: 'dashboard', label: 'Overview', icon: ShieldCheck },
-    { id: 'applications', label: 'Applications & Selection', icon: UserCheck },
-    { id: 'offer-templates', label: 'Offer Letter Studio', icon: FileText },
-    { id: 'programs', label: 'Programmes', icon: BookOpen },
-    { id: 'participants', label: 'Participants & Review', icon: Users },
-    { id: 'import', label: 'CSV Import', icon: FileSpreadsheet },
-    { id: 'form1-import', label: 'Form 1 Import', icon: FileSpreadsheet },
-    { id: 'form2-import', label: 'Form 2 Import', icon: FileSpreadsheet },
-    { id: 'templates', label: 'Certificate Studio', icon: Sliders },
-    { id: 'lor-templates', label: 'LOR Studio', icon: FileText },
-    { id: 'issuance', label: 'Batch Issuance', icon: Award },
-    { id: 'certificates', label: 'Certificates Registry', icon: ShieldCheck },
-    { id: 'distribution', label: 'Email Distribution', icon: Send },
-    { id: 'audit', label: 'Audit Trail', icon: History },
-    { id: 'settings', label: 'Settings', icon: SettingsIcon },
-    { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart },
-    { id: 'team', label: 'Team', icon: Users, superOnly: true }
-  ].filter((t) => !t.superOnly || admin.role === 'SUPER_ADMIN');
+  const allTabs = [
+    { id: 'dashboard', label: 'Dashboard', icon: ShieldCheck, group: 'OVERVIEW' },
+    { id: 'batches', label: 'All Batches', icon: Layers, group: 'BATCHES' },
+    { id: 'form1-import', label: 'Form 1 Import', icon: FileSpreadsheet, group: 'INTAKE' },
+    { id: 'form2-import', label: 'Form 2 Import', icon: FileSpreadsheet, group: 'INTAKE' },
+    { id: 'import', label: 'CSV Import', icon: FileSpreadsheet, group: 'INTAKE' },
+    { id: 'offer-templates', label: 'Offer Letter Studio', icon: FileText, group: 'STUDIOS' },
+    { id: 'templates', label: 'Certificate Studio', icon: Sliders, group: 'STUDIOS' },
+    { id: 'lor-templates', label: 'LOR Studio', icon: FileText, group: 'STUDIOS' },
+    { id: 'applications', label: 'Applications & Selection', icon: UserCheck, group: 'PIPELINE' },
+    { id: 'participants', label: 'Participants & Review', icon: Users, group: 'PIPELINE' },
+    { id: 'issuance', label: 'Batch Issuance', icon: Award, group: 'PIPELINE' },
+    { id: 'distribution', label: 'Email Distribution', icon: Send, group: 'PIPELINE' },
+    { id: 'certificates', label: 'Certificates Registry', icon: ShieldCheck, group: 'MANAGE' },
+    { id: 'programs', label: 'Programmes', icon: BookOpen, group: 'MANAGE' },
+    { id: 'reviews', label: 'Student Feedback', icon: MessageSquareHeart, group: 'MANAGE' },
+    { id: 'team', label: 'Team', icon: Users, group: 'MANAGE', superOnly: true },
+    { id: 'audit', label: 'Audit Trail', icon: History, group: 'SYSTEM' },
+    { id: 'settings', label: 'Settings', icon: SettingsIcon, group: 'SYSTEM' }
+  ];
+  const tabs = allTabs.filter((t) => !t.superOnly || admin.role === 'SUPER_ADMIN');
+  const GROUP_ORDER = ['OVERVIEW', 'BATCHES', 'INTAKE', 'STUDIOS', 'PIPELINE', 'MANAGE', 'SYSTEM'];
   useEffect(() => {
     if (!tabs.some((t) => t.id === adminTab)) setAdminTabState('dashboard');
   }, [adminTab, admin.role]);
@@ -93,6 +113,13 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden flex items-center justify-center w-9 h-9 text-slate-300 hover:text-white bg-slate-800/80 rounded-lg border border-slate-700 transition"
+              title="Open sections menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
             <Link
               to="/"
               className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-700 transition"
@@ -129,38 +156,77 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
           </div>
         </div>
 
-        {/* Secondary Sub-Navigation Tabs */}
-        <div className="bg-slate-950/90 border-t border-slate-800 px-4 sm:px-6 lg:px-8 overflow-x-auto">
-          <div className="max-w-7xl mx-auto flex items-center gap-1 py-1.5 text-xs">
-            {tabs.map(tab => {
-              const Icon = tab.icon;
-              const isActive = adminTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setAdminTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition ${
-                    isActive
-                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </header>
 
-      {/* Main Admin Tab Body */}
+      {/* Mobile drawer veil */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/50 z-40 lg:hidden"
+          onClick={() => setDrawerOpen(false)}
+        />
+      )}
+
+      {/* Side drawer navigation: static on desktop, overlay on mobile */}
+      <aside
+        className={`fixed top-16 bottom-0 left-0 w-64 bg-slate-900 text-white border-r border-slate-800 z-40 overflow-y-auto transform transition-transform duration-200 ${
+          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:translate-x-0`}
+      >
+        <div className="flex items-center justify-between px-4 py-3 lg:hidden border-b border-slate-800">
+          <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Sections</span>
+          <button onClick={() => setDrawerOpen(false)} className="text-slate-400 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <nav className="px-3 py-4">
+          {GROUP_ORDER.map((group) => {
+            const groupTabs = tabs.filter((t) => t.group === group);
+            if (!groupTabs.length) return null;
+            return (
+              <div key={group} className="mb-5">
+                <div className="px-2 mb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">{group}</div>
+                {groupTabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = adminTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setAdminTab(tab.id)}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-[13px] font-semibold transition ${
+                        isActive
+                          ? 'bg-amber-500/15 text-amber-400'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Admin Tab Body (shifted right of the drawer on desktop) */}
+      <div className="flex-1 flex flex-col lg:pl-64">
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
         {adminTab === 'dashboard' && (
           <DashboardOverview onNavigate={(view) => setAdminTab(view)} />
         )}
+        {adminTab === 'batches' && (
+          <AllBatchesPage onOpenSection={openSection} />
+        )}
         {adminTab === 'applications' && (
-          <AdminApplicationsPage />
+          <BatchGate
+            title="Applications & Selection"
+            subtitle="Pick a batch to verify and select its candidates."
+            meta={(b) => `${b.applications} applications · ${b.awaitingDecision} waiting for decision`}
+            initialBatchId={presetFor('applications')}
+          >
+            {(batchId) => <AdminApplicationsPage initialBatchId={batchId} />}
+          </BatchGate>
         )}
         {adminTab === 'offer-templates' && (
           <AdminOfferTemplatesPage isSuperAdmin={admin.role === 'SUPER_ADMIN'} />
@@ -169,7 +235,14 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
           <AdminProgramsPage isSuperAdmin={admin.role === 'SUPER_ADMIN'} />
         )}
         {adminTab === 'participants' && (
-          <ParticipantsPage onNavigateToIssuance={() => setAdminTab('issuance')} />
+          <BatchGate
+            title="Participants & Review"
+            subtitle="Pick a batch to record completion reviews."
+            meta={(b) => `${b.reviewsPassed} reviewed · ${b.reviewsAwaiting} awaiting review`}
+            initialBatchId={presetFor('participants')}
+          >
+            {(batchId) => <ParticipantsPage batchId={batchId} onNavigateToIssuance={() => setAdminTab('issuance')} />}
+          </BatchGate>
         )}
         {adminTab === 'import' && (
           <CsvImportPage onImportSuccess={() => setAdminTab('participants')} />
@@ -187,13 +260,34 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
           <TemplatePreviewPage />
         )}
         {adminTab === 'issuance' && (
-          <IssuanceBatchPage onBatchSuccess={() => setAdminTab('certificates')} />
+          <BatchGate
+            title="Batch Issuance"
+            subtitle="Pick a batch to issue its certificates and LORs."
+            meta={(b) => `${b.reviewsPassed} eligible · ${b.certificatesIssued} issued`}
+            initialBatchId={presetFor('issuance')}
+          >
+            {(batchId) => <IssuanceBatchPage batchId={batchId} onBatchSuccess={() => setAdminTab('certificates')} />}
+          </BatchGate>
         )}
         {adminTab === 'certificates' && (
-          <CertificatesPage onNavigateToVerify={(token) => navigate(`/verify/${token}`)} />
+          <BatchGate
+            title="Certificates Registry"
+            subtitle="Admin ledger of issued certificates - revoke or replace here; the public verify page reads this."
+            meta={(b) => `${b.certificatesIssued} issued`}
+            initialBatchId={presetFor('certificates')}
+          >
+            {(batchId) => <CertificatesPage batchId={batchId} onNavigateToVerify={(token) => navigate(`/verify/${token}`)} />}
+          </BatchGate>
         )}
         {adminTab === 'distribution' && (
-          <DistributionPage />
+          <BatchGate
+            title="Email Distribution"
+            subtitle="Pick a batch to approve and monitor its certificate emails."
+            meta={(b) => `${b.certificatesAwaitingEmail} waiting to be emailed`}
+            initialBatchId={presetFor('distribution')}
+          >
+            {(batchId) => <DistributionPage batchId={batchId} />}
+          </BatchGate>
         )}
         {adminTab === 'audit' && (
           <AuditLogsPage />
@@ -212,6 +306,7 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
         <p>NOXIRA Technologies · Administrative Console</p>
       </footer>
+      </div>
     </div>
   );
 }

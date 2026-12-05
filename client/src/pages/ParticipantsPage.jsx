@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { Search, Filter, CheckCircle2, Clock, AlertCircle, XCircle, Award, X } from 'lucide-react';
 
-export default function ParticipantsPage({ onNavigateToIssuance }) {
+export default function ParticipantsPage({ onNavigateToIssuance, batchId = '' }) {
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
@@ -19,6 +19,7 @@ export default function ParticipantsPage({ onNavigateToIssuance }) {
     setLoading(true);
     try {
       let query = `limit=100`;
+      if (batchId) query += `&batchId=${encodeURIComponent(batchId)}`;
       if (statusFilter) query += `&completionStatus=${statusFilter}`;
       if (search) query += `&search=${encodeURIComponent(search)}`;
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { Send, Clock, CheckCircle2, AlertTriangle, XCircle, RefreshCw, RotateCcw, ShieldAlert } from 'lucide-react';
 
-export default function DistributionPage() {
+export default function DistributionPage({ batchId = '' }) {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
@@ -26,6 +26,7 @@ export default function DistributionPage() {
     setLoading(true);
     try {
       let query = `limit=100`;
+      if (batchId) query += `&batchId=${encodeURIComponent(batchId)}`;
       if (statusFilter) query += `&status=${statusFilter}`;
       const data = await api.listDeliveryJobs(query);
       setJobs(data.jobs || []);
@@ -45,7 +46,7 @@ export default function DistributionPage() {
     try {
       // emailStatus=unsent: certificates whose email was already queued or sent
       // are excluded, so an already-mailed cert can never be re-queued here.
-      const data = await api.getCertificates('status=ISSUED&limit=200&emailStatus=unsent');
+      const data = await api.getCertificates(`status=ISSUED&limit=200&emailStatus=unsent${batchId ? `&batchId=${encodeURIComponent(batchId)}` : ''}`);
       const certs = data.certificates || [];
       setIssuedCerts(certs);
       setSelectedCertIds(certs.map(c => c._id));

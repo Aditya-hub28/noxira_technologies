@@ -61,6 +61,7 @@ export const api = {
 
   // Participants & Completion
   getParticipants: (params = '') => request(`/participants?${params}`),
+  getAdminBatches: () => request('/admin/batches'),
   updateCompletion: (id, payload) => request(`/participants/${id}/completion`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
   // Templates

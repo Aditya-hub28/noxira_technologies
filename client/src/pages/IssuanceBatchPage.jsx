@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { Award, CheckSquare, Square, AlertCircle, ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react';
 
-export default function IssuanceBatchPage({ onBatchSuccess }) {
+export default function IssuanceBatchPage({ onBatchSuccess, batchId = '' }) {
   const [eligibleParticipants, setEligibleParticipants] = useState([]);
   const [gateStatus, setGateStatus] = useState({});
   const [selectedIds, setSelectedIds] = useState([]);
@@ -22,7 +22,7 @@ export default function IssuanceBatchPage({ onBatchSuccess }) {
     setLoading(true);
     try {
       // Fetch only ELIGIBLE and NOT yet issued participants
-      const data = await api.getParticipants('completionStatus=ELIGIBLE&isIssued=false&limit=200');
+      const data = await api.getParticipants(`completionStatus=ELIGIBLE&isIssued=false&limit=200${batchId ? `&batchId=${encodeURIComponent(batchId)}` : ''}`);
       const list = data.participants || [];
       setEligibleParticipants(list);
       // Module 9: annotate each candidate with the release gate (payment VERIFIED
