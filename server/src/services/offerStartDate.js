@@ -67,6 +67,6 @@ async function resolveOfferDatesFromSettings(now = new Date()) {
 }
 
 module.exports = {
-  WEEKS, istDay, isoDateIst, parseStartDate, nextCohortStart, endFor,
+  WEEKS, istDay, isoDateIst, toNoonIst, parseStartDate, nextCohortStart, endFor,
   resolveOfferDates, resolveOfferDatesFromSettings, getOfferStartDateSetting
 };

@@ -1,8 +1,10 @@
+const mongoose = require('mongoose');
 const Certificate = require('../models/Certificate');
 const Participant = require('../models/Participant');
 const DeliveryJob = require('../models/DeliveryJob');
 const AuditLog = require('../models/AuditLog');
-const { issueCertificateForParticipant } = require('../services/issuanceService');
+const { issueCertificateForParticipant, resolveCertificateDates } = require('../services/issuanceService');
+const { isoDateIst } = require('../services/offerStartDate');
 const { checkReleaseEligibility } = require('../services/releaseGateService');
 const { generate128BitToken } = require('../services/qrService');
 const { generateCertificatePdf } = require('../services/pdfService');
@@ -67,6 +69,43 @@ exports.issueBatch = async (req, res, next) => {
       message: `Batch processed: ${results.issued} newly issued, ${results.alreadyIssued} already existed, ${results.failed} failed.`,
       results
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Suggested certificate date range for the given participants: the offer
+ * letter start date and the same day next month. Used to prefill the Batch
+ * Issuance date inputs. `common` is set when every participant agrees.
+ */
+exports.suggestCertificateDates = async (req, res, next) => {
+  try {
+    const ids = String(req.query.participantIds || '').split(',').filter(Boolean).slice(0, 200);
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, message: 'Provide participantIds' });
+    }
+
+    const suggestions = {};
+    for (const pid of ids) {
+      if (!mongoose.Types.ObjectId.isValid(pid)) continue;
+      const participant = await Participant.findById(pid);
+      if (!participant) continue;
+      try {
+        const { startDate, endDate } = await resolveCertificateDates(participant, null);
+        suggestions[pid] = { startDate: isoDateIst(startDate), endDate: isoDateIst(endDate) };
+      } catch (err) {
+        suggestions[pid] = { error: err.message };
+      }
+    }
+
+    const vals = Object.values(suggestions).filter(s => s.startDate);
+    let common = null;
+    if (vals.length > 0 && vals.every(s => s.startDate === vals[0].startDate && s.endDate === vals[0].endDate)) {
+      common = { startDate: vals[0].startDate, endDate: vals[0].endDate };
+    }
+
+    res.json({ success: true, common, suggestions });
   } catch (error) {
     next(error);
   }

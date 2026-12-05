@@ -102,7 +102,7 @@ function CertificateFront({ cert }) {
   const nameClass = name.length > 36 ? 'vc-name xlong' : name.length > 24 ? 'vc-name long' : 'vc-name';
   const start = formatDate(cert.startDate);
   const end = formatDate(cert.endDate);
-  const dateText = start && end ? (start === end ? `Conducted on ${end}` : `Program Duration: ${start} to ${end}`) : (end || start);
+  const dateText = start && end ? `Program Duration: ${start} to ${end}` : (end || start);
   return (
     <div className="vc">
       <div className="vc-outer" />

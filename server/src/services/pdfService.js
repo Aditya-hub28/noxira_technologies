@@ -18,6 +18,13 @@ function formatDate(date) {
   });
 }
 
+// Certificate duration line: always the full range, e.g. "10 December 2026 to
+// 10 January 2027". Single-day "Conducted on <date>" is gone: issuance requires
+// an end date after the start date, so a one-day range can no longer occur.
+function certificateTimeline(startDate, endDate) {
+  return `${formatDate(startDate)} to ${formatDate(endDate)}`;
+}
+
 /**
  * Converts Hex string '#RRGGBB' to pdf-lib rgb()
  */
@@ -117,9 +124,7 @@ async function generateNoxiraTemplateCertificate({
   const fBody = await pdfDoc.embedFont(fs.readFileSync(path.join(fontsDir, 'lora-latin-700-normal.woff')), { subset: true });
   const fLabel = await pdfDoc.embedFont(fs.readFileSync(path.join(fontsDir, 'montserrat-latin-700-normal.woff')), { subset: true });
 
-  const startStr = formatDate(startDate);
-  const endStr = formatDate(endDate);
-  const timeline = startStr === endStr ? `Conducted on ${endStr}` : `${startStr} to ${endStr}`;
+  const timeline = certificateTimeline(startDate, endDate);
 
   drawCentered(page, recipientName, fName, CERT_FIELDS.name);
   drawCentered(page, programTitle, fBody, CERT_FIELDS.course);
@@ -350,9 +355,7 @@ async function generateCertificatePdf({
   // 5. Dates
   const dateY = customLayout?.date?.y || (progY - 33);
   const dateColor = hexToPdfRgb(customLayout?.date?.color, cSlate);
-  const startStr = formatDate(startDate);
-  const endStr = formatDate(endDate);
-  const dateText = startStr === endStr ? `Conducted on ${endStr}` : `Program Duration: ${startStr} to ${endStr}`;
+  const dateText = `Program Duration: ${certificateTimeline(startDate, endDate)}`;
   const dateTextWidth = fontBody.widthOfTextAtSize(dateText, 11);
 
   page.drawText(dateText, {
@@ -469,5 +472,6 @@ async function generateCertificatePdf({
 
 module.exports = {
   generateCertificatePdf,
-  calculateAdaptiveFontSize
+  calculateAdaptiveFontSize,
+  certificateTimeline
 };
