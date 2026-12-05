@@ -22,10 +22,13 @@ export default function AllBatchesPage({ onOpenSection }) {
 
   const sections = [
     { id: 'applications', label: 'Applications & Selection', count: (b) => `${b.awaitingDecision} waiting for decision` },
-    { id: 'participants', label: 'Participants & Review', count: (b) => `${b.reviewsAwaiting} awaiting review` },
+    { id: 'offer-letters', label: 'Offer Letters', count: (b) => `${b.offersGenerated} generated` },
+    { id: 'offer-mail', label: 'Offer Mail Distribution', count: (b) => `${b.approved} approved` },
+    { id: 'payments', label: 'Payments', count: (b) => `${b.paymentsAwaitingVerification} awaiting verification` },
+    { id: 'participants', label: 'Reviews', count: (b) => `${b.reviewsAwaiting} awaiting review` },
     { id: 'issuance', label: 'Batch Issuance', count: (b) => `${b.reviewsPassed} eligible` },
     { id: 'certificates', label: 'Certificates Registry', count: (b) => `${b.certificatesIssued} issued` },
-    { id: 'distribution', label: 'Email Distribution', count: (b) => `${b.certificatesAwaitingEmail} waiting to be emailed` }
+    { id: 'distribution', label: 'Certificate & LOR Distribution', count: (b) => `${b.certificatesAwaitingEmail} waiting to be emailed` }
   ];
 
   return (

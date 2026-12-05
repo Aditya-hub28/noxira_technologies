@@ -51,6 +51,9 @@ import AdminReviewsPage from './pages/AdminReviewsPage';
 import AdminTeamPage from './pages/AdminTeamPage';
 import AllBatchesPage from './pages/AllBatchesPage';
 import BatchGate from './components/admin/BatchGate';
+import PaymentsPage from './pages/PaymentsPage';
+import OfferLettersPage from './pages/OfferLettersPage';
+import OfferMailDistributionPage from './pages/OfferMailDistributionPage';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
 
 function ProgrammeListingRedirect() {
@@ -91,9 +94,12 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
     { id: 'templates', label: 'Certificate Studio', icon: Sliders, group: 'STUDIOS' },
     { id: 'lor-templates', label: 'LOR Studio', icon: FileText, group: 'STUDIOS' },
     { id: 'applications', label: 'Applications & Selection', icon: UserCheck, group: 'PIPELINE' },
-    { id: 'participants', label: 'Participants & Review', icon: Users, group: 'PIPELINE' },
+    { id: 'offer-letters', label: 'Offer Letters', icon: FileText, group: 'PIPELINE' },
+    { id: 'offer-mail', label: 'Offer Mail Distribution', icon: Send, group: 'PIPELINE' },
+    { id: 'payments', label: 'Payments', icon: ShieldCheck, group: 'PIPELINE' },
+    { id: 'participants', label: 'Reviews', icon: Users, group: 'PIPELINE' },
     { id: 'issuance', label: 'Batch Issuance', icon: Award, group: 'PIPELINE' },
-    { id: 'distribution', label: 'Email Distribution', icon: Send, group: 'PIPELINE' },
+    { id: 'distribution', label: 'Certificate & LOR Distribution', icon: Send, group: 'PIPELINE' },
     { id: 'certificates', label: 'Certificates Registry', icon: ShieldCheck, group: 'MANAGE' },
     { id: 'programs', label: 'Programmes', icon: BookOpen, group: 'MANAGE' },
     { id: 'reviews', label: 'Student Feedback', icon: MessageSquareHeart, group: 'MANAGE' },
@@ -234,9 +240,39 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
         {adminTab === 'programs' && (
           <AdminProgramsPage isSuperAdmin={admin.role === 'SUPER_ADMIN'} />
         )}
+        {adminTab === 'offer-letters' && (
+          <BatchGate
+            title="Offer Letters"
+            subtitle="Pick a batch to see letters and download-link expiry."
+            meta={(b) => `${b.approved} approved · ${b.offersGenerated} letters generated`}
+            initialBatchId={presetFor('offer-letters')}
+          >
+            {(batchId) => <OfferLettersPage batchId={batchId} />}
+          </BatchGate>
+        )}
+        {adminTab === 'offer-mail' && (
+          <BatchGate
+            title="Offer Mail Distribution"
+            subtitle="Pick a batch to see offer email status."
+            meta={(b) => `${b.offersGenerated} letters generated`}
+            initialBatchId={presetFor('offer-mail')}
+          >
+            {(batchId) => <OfferMailDistributionPage batchId={batchId} />}
+          </BatchGate>
+        )}
+        {adminTab === 'payments' && (
+          <BatchGate
+            title="Payments"
+            subtitle="Pick a batch to verify student payments."
+            meta={(b) => `${b.paymentsAwaitingVerification} awaiting verification`}
+            initialBatchId={presetFor('payments')}
+          >
+            {(batchId) => <PaymentsPage batchId={batchId} />}
+          </BatchGate>
+        )}
         {adminTab === 'participants' && (
           <BatchGate
-            title="Participants & Review"
+            title="Reviews"
             subtitle="Pick a batch to record completion reviews."
             meta={(b) => `${b.reviewsPassed} reviewed · ${b.reviewsAwaiting} awaiting review`}
             initialBatchId={presetFor('participants')}
@@ -281,7 +317,7 @@ function AdminConsole({ admin, onLogout, onSelfUpdated }) {
         )}
         {adminTab === 'distribution' && (
           <BatchGate
-            title="Email Distribution"
+            title="Certificate & LOR Distribution"
             subtitle="Pick a batch to approve and monitor its certificate emails."
             meta={(b) => `${b.certificatesAwaitingEmail} waiting to be emailed`}
             initialBatchId={presetFor('distribution')}
