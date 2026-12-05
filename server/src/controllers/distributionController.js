@@ -12,21 +12,27 @@ exports.queueBatch = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please provide an array of issued certificate IDs' });
     }
 
-    const queuedJobs = await queueCertificateEmails(certificateIds, req.admin._id);
+    const { jobs, skipped } = await queueCertificateEmails(certificateIds, req.admin._id);
 
     // Launch worker cycle asynchronously to process queued jobs with atomic leases
-    setImmediate(async () => {
-      try {
-        await runWorkerCycle();
-      } catch (err) {
-        console.error('Background email worker error:', err.message);
-      }
-    });
+    if (jobs.length > 0) {
+      setImmediate(async () => {
+        try {
+          await runWorkerCycle();
+        } catch (err) {
+          console.error('Background email worker error:', err.message);
+        }
+      });
+    }
 
     res.json({
       success: true,
-      message: `Successfully queued ${queuedJobs.length} email delivery jobs for dispatch.`,
-      jobsCount: queuedJobs.length
+      message: `Queued ${jobs.length} new email delivery job(s) for dispatch.` +
+        (skipped.length
+          ? ` ${skipped.length} certificate(s) were skipped because their email was already queued or sent.`
+          : ''),
+      jobsCount: jobs.length,
+      skippedCount: skipped.length
     });
   } catch (error) {
     next(error);

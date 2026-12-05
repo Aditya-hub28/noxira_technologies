@@ -1,5 +1,6 @@
 const Certificate = require('../models/Certificate');
 const Participant = require('../models/Participant');
+const DeliveryJob = require('../models/DeliveryJob');
 const AuditLog = require('../models/AuditLog');
 const { issueCertificateForParticipant } = require('../services/issuanceService');
 const { checkReleaseEligibility } = require('../services/releaseGateService');
@@ -76,11 +77,21 @@ exports.issueBatch = async (req, res, next) => {
  */
 exports.getCertificates = async (req, res, next) => {
   try {
-    const { status, programCode, search, page = 1, limit = 50 } = req.query;
+    const { status, programCode, search, emailStatus, page = 1, limit = 50 } = req.query;
 
     const query = {};
     if (status) query.status = status;
     if (programCode) query.programCode = programCode.toUpperCase();
+
+    // emailStatus=unsent: only certificates with NO delivery job yet, so the
+    // Email Distribution queue modal never re-lists an already queued/sent cert.
+    if (emailStatus) {
+      if (emailStatus !== 'unsent') {
+        return res.status(400).json({ success: false, message: 'Unsupported emailStatus filter. Use emailStatus=unsent.' });
+      }
+      const emailedCertIds = await DeliveryJob.distinct('certificateId');
+      query._id = { $nin: emailedCertIds };
+    }
 
     if (search && search.trim()) {
       const escaped = escapeRegex(search.trim());

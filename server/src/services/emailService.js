@@ -66,28 +66,35 @@ function setTransporter(customTransporter) {
  */
 async function queueCertificateEmails(certificateIds, adminId) {
   const jobs = [];
+  const skipped = [];
 
   for (const certId of certificateIds) {
     const cert = await Certificate.findById(certId).populate('participantId');
     if (!cert || cert.status !== 'ISSUED') continue;
 
-    let existingJob = await DeliveryJob.findOne({ certificateId: cert._id });
-    if (!existingJob) {
-      const downloadToken = generate128BitToken();
-      const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
-
-      existingJob = new DeliveryJob({
-        certificateId: cert._id,
-        participantId: cert.participantId._id,
-        recipientEmail: cert.participantId.email,
-        downloadToken,
-        downloadTokenExpiresAt: expiresAt,
-        status: 'QUEUED',
-        providerIdempotencyKey: `noxira-dist-${cert._id}`
-      });
-      await existingJob.save();
+    // Never create a second job for a certificate that already has one
+    // (queued, in-flight, sent or failed). A duplicate job risks a duplicate
+    // email; FAILED jobs are retried through the Retry action instead.
+    const existingJob = await DeliveryJob.findOne({ certificateId: cert._id });
+    if (existingJob) {
+      skipped.push({ certificateId: cert._id, jobStatus: existingJob.status });
+      continue;
     }
-    jobs.push(existingJob);
+
+    const downloadToken = generate128BitToken();
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+
+    const job = new DeliveryJob({
+      certificateId: cert._id,
+      participantId: cert.participantId._id,
+      recipientEmail: cert.participantId.email,
+      downloadToken,
+      downloadTokenExpiresAt: expiresAt,
+      status: 'QUEUED',
+      providerIdempotencyKey: `noxira-dist-${cert._id}`
+    });
+    await job.save();
+    jobs.push(job);
   }
 
   await AuditLog.create({
@@ -95,10 +102,11 @@ async function queueCertificateEmails(certificateIds, adminId) {
     actorType: 'ADMIN',
     action: 'EMAIL_DISPATCH_QUEUED',
     targetEntity: 'DELIVERY_JOB',
-    summary: `Queued ${jobs.length} certificate email dispatch jobs`
+    summary: `Queued ${jobs.length} certificate email dispatch jobs` +
+      (skipped.length ? `; skipped ${skipped.length} already queued/sent` : '')
   });
 
-  return jobs;
+  return { jobs, skipped };
 }
 
 /**

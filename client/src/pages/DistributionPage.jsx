@@ -43,7 +43,9 @@ export default function DistributionPage() {
   const handleOpenQueueModal = async () => {
     setShowQueueModal(true);
     try {
-      const data = await api.getCertificates('status=ISSUED&limit=200');
+      // emailStatus=unsent: certificates whose email was already queued or sent
+      // are excluded, so an already-mailed cert can never be re-queued here.
+      const data = await api.getCertificates('status=ISSUED&limit=200&emailStatus=unsent');
       const certs = data.certificates || [];
       setIssuedCerts(certs);
       setSelectedCertIds(certs.map(c => c._id));
@@ -293,11 +295,12 @@ export default function DistributionPage() {
             <h3 className="font-bold text-slate-900 text-base">Approve Email Dispatch Batch</h3>
             <p className="text-xs text-slate-500">
               Confirm recipient list before queuing emails. Each email delivers a private, signed 72-hour download link.
+              Certificates whose email was already queued or sent are not listed here.
             </p>
 
             <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs">
               {issuedCerts.length === 0 ? (
-                <div className="p-4 text-center text-slate-400">No issued certificates found to email.</div>
+                <div className="p-4 text-center text-slate-400">No issued certificates waiting to be emailed.</div>
               ) : (
                 issuedCerts.map(c => (
                   <div key={c._id} className="p-3 flex items-center justify-between">
