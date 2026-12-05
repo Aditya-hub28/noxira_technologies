@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import BatchSelect from '../components/admin/BatchSelect';
 import {
   Upload,
   FileSpreadsheet,
@@ -315,13 +316,7 @@ export default function Form2ImportPage() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
           <div>
             <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">Batch ID *</label>
-            <input
-              type="text"
-              placeholder="e.g. FORM2-2026-N1"
-              value={batchId}
-              onChange={(e) => setBatchId(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
-            />
+            <BatchSelect value={batchId} onChange={setBatchId} className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono bg-white" />
           </div>
           <div>
             <label className="block uppercase font-bold text-[10px] tracking-wider text-slate-500 mb-1">Select CSV File *</label>

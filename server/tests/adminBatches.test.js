@@ -151,6 +151,37 @@ function mkCertFields(n, participantId, adminId, batchId) {
     assert.strictEqual(res2.data.total, 0, 'no delivery jobs in B1');
   }
 
+  // Manual batch creation + empty batches in the aggregate
+  {
+    const Batch = require('../src/models/Batch');
+    const res = mockRes();
+    const req = { body: { batchId: 'batch-2027-q1', startDate: '2026-12-05', note: '' }, admin: { _id: adminId } };
+    await adminBatchController.createBatch(req, res, (e) => { throw e; });
+    assert.strictEqual(res.statusCode, 201);
+    const b = res.data.batch;
+    assert.strictEqual(b.batchId, 'BATCH-2027-Q1', 'uppercased');
+    assert.strictEqual(new Date(b.endDate).getTime() - new Date(b.startDate).getTime(), 2678400000, 'end = same day next month (Dec 5 -> Jan 5)');
+
+    // Duplicate rejected
+    const res2 = mockRes();
+    await adminBatchController.createBatch({ body: { batchId: 'BATCH-2027-Q1', startDate: '2026-12-05' }, admin: { _id: adminId } }, res2, (e) => { throw e; });
+    assert.strictEqual(res2.statusCode, 409);
+
+    // Invalid id rejected
+    const res3 = mockRes();
+    await adminBatchController.createBatch({ body: { batchId: '!!', startDate: '2026-12-05' }, admin: { _id: adminId } }, res3, (e) => { throw e; });
+    assert.strictEqual(res3.statusCode, 400);
+
+    // Aggregate now includes the empty created batch, and existing batches are untouched
+    const res4 = mockRes();
+    await adminBatchController.listBatches({ query: {} }, res4, (e) => { throw e; });
+    const byId = Object.fromEntries(res4.data.batches.map((x) => [x.batchId, x]));
+    assert.ok(byId['BATCH-2027-Q1'], 'empty created batch appears');
+    assert.strictEqual(byId['BATCH-2027-Q1'].applications, 0);
+    assert.strictEqual(byId.B1.applications, 3, 'existing batch untouched');
+    assert.ok(byId['BATCH-2027-Q1'].startDate, 'dates carried');
+  }
+
   await mongoose.disconnect();
   await mongod.stop();
   console.log('adminBatches.test.js: all assertions passed');
